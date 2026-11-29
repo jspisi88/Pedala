@@ -641,13 +641,21 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
   </div>
 </dialog>
 
+<dialog id="dlg-polar">
+  <h2>Za Polar Flow</h2>
+  <p id="polar-sub"></p>
+  <div id="polar-rows"></div>
+  <p class="note">U aplikaciji Polar Flow: dodaj trening ručno (Session info) i prepiši ove brojke.</p>
+  <div class="dlg-acts"><button class="btn" data-close>Zatvori</button><button class="btn primary" id="polar-copy">Kopiraj</button></div>
+</dialog>
+
 <dialog id="dlg-report" class="wide">
   <h2 id="rep-title"></h2>
   <p id="rep-sub"></p>
   <div class="sum" id="rep-grid"></div>
   <div id="rep-coach"></div>
   <div id="rep-body"></div>
-  <div class="dlg-acts" style="margin-top:16px"><button class="btn" data-close>Zatvori</button></div>
+  <div class="dlg-acts" style="margin-top:16px"><button class="btn" id="rep-polar">Za Polar</button><button class="btn" data-close>Zatvori</button></div>
 </dialog>
 
 <dialog id="dlg-sess">
@@ -877,6 +885,8 @@ const EN = new Map(Object.entries({
   "Besplatan servis za analizu treninga. Na intervals.icu otvori": "A free training analysis service. On intervals.icu open", ", stvori": ", create an", "i zalijepi ga ovdje.": "and paste it here.",
   "API ključ": "API key", "intervals.icu API ključ": "intervals.icu API key", "Spremi i provjeri": "Save and check", "Provjeravam…": "Checking…",
   "Automatski pošalji svaku spremljenu vožnju na intervals.icu": "Send every saved ride to intervals.icu automatically",
+  "Za Polar": "For Polar", "Za Polar Flow": "For Polar Flow", "Kopiraj": "Copy", "Kopirano": "Copied", "Kopiranje nije uspjelo": "Copying failed",
+  "U aplikaciji Polar Flow: dodaj trening ručno (Session info) i prepiši ove brojke.": "In the Polar Flow app: add a session by hand (Session info) and copy these numbers.",
   "Virtualni trener": "Virtual coach", "Trener": "Coach", "Trener piše sam": "The coach writes on its own", "Tjedni pregled subotom (preporučeno)": "A weekly review on Saturdays (recommended)",
   "Komentar nakon svakog treninga": "A comment after every session", "Ništa, samo kad ga pitam": "Nothing, only when I ask", "Tjedni pregled": "Weekly review", "Tjedni pregled sada": "Weekly review now",
   "Nakon svakog treninga Claude (Anthropic) napiše kratak komentar na hrvatskom: na vožnje iz Pedale i na sve ostalo što stigne na intervals.icu, npr. trčanje i plivanje sa sata. Komentari su u Napretku i u izvještaju vožnje.":
@@ -2170,9 +2180,10 @@ async function renderHistory(){
     el.innerHTML = `<div><h3></h3><div class="metrics"><span><b>${fmtTime(m.duration)}</b></span><span><b>${m.avgP}</b>W prosj.</span><span><b>${m.np}</b>NP</span><span><b>${m.tss}</b>TSS</span><span><b>${m.IF}</b>IF</span>${m.avgHr ? `<span><b>${m.avgHr}</b>bpm</span>` : ""}<span><b>${(m.distance/1000).toFixed(1)}</b>km</span></div>
       ${r.icu?.status === "error" ? `<p style="color:var(--z5)">intervals.icu: ${String(r.icu.error).replace(/[<>&]/g, "")}</p>` : ""}
       <p>Najbolje: 5 s ${m.best.s5} W · 1 min ${m.best.m1} W · 5 min ${m.best.m5 || "–"} W · 20 min ${m.best.m20 || "–"} W</p></div>
-      <div class="acts"><button class="btn small primary" data-rep>Izvještaj</button>${icuButton(r)}<button class="btn small" data-fit>.FIT</button><button class="btn small danger" data-del>Obriši</button></div><canvas></canvas>`;
+      <div class="acts"><button class="btn small primary" data-rep>Izvještaj</button>${icuButton(r)}<button class="btn small" data-fit>.FIT</button><button class="btn small" data-polar>Za Polar</button><button class="btn small danger" data-del>Obriši</button></div><canvas></canvas>`;
     el.querySelector("h3").textContent = `${r.name} · ${new Date(r.start).toLocaleDateString(LOC, { weekday: "short", day: "numeric", month: "numeric" })} ${new Date(r.start).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" })}`;
     el.querySelector("[data-fit]").onclick = () => downloadFit(r);
+    el.querySelector("[data-polar]").onclick = () => openPolar(r);
     el.querySelector("[data-rep]").onclick = () => openReport(r);
     el.querySelector("[data-icu]")?.addEventListener("click", () => queueIcu(r));
     el.querySelector("[data-del]").onclick = async () => { if(confirm(tr("Obrisati ovu vožnju? Obrisat će se i na drugim uređajima."))){
@@ -3031,6 +3042,23 @@ function reportHeader(r){
     ["Najbolja min", m.best.m1 + " W"], ["Puls", m.avgHr ? `${m.avgHr} / ${m.maxHr} bpm` : "–"], ["Kadenca", m.avgCad ? m.avgCad + " rpm" : "–"], ["Udaljenost", (m.distance / 1000).toFixed(1) + " km"]]
     .map(([k, v]) => `<div><small>${k}</small><b>${v}</b></div>`).join("");
 }
+/* the numbers Polar Flow asks for when a session is added by hand (Session info), worked out from the ride */
+function polarRows(r){
+  const S_ = r.samples, n = S_.length, hr = S_.map(x => x[3]).filter(Boolean), cad = S_.map(x => x[2]).filter(v => v > 0), sp = S_.map(x => x[4] / 100 * 3.6);
+  const avg = a => a.length ? Math.round(a.reduce((x, y) => x + y, 0) / a.length) : 0, dur = r.m.duration;
+  return [["Duration", [Math.floor(dur / 3600), Math.floor(dur % 3600 / 60), dur % 60].map(v => String(v).padStart(2, "0")).join(":")], ["Distance", (r.m.distance / 1000).toFixed(2) + " km"],
+    ["Speed max", (sp.length ? Math.max(...sp) : 0).toFixed(1) + " km/h"], ["Speed avg", (r.m.distance / 1000 / (dur / 3600)).toFixed(1) + " km/h"],
+    ["HR max", (hr.length ? Math.max(...hr) : 0) + " bpm"], ["HR avg", avg(hr) + " bpm"], ["HR min", (hr.length ? Math.min(...hr) : 0) + " bpm"],
+    ["Calories", r.m.kj + " kcal"], ["Cadence max", (cad.length ? Math.max(...cad) : 0) + " rpm"], ["Cadence avg", avg(cad) + " rpm"]];
+}
+function openPolar(r){
+  const rows = polarRows(r);
+  $("#polar-sub").textContent = `${r.name} · ${new Date(r.start).toLocaleString(LOC, { weekday: "short", day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" })}`;
+  $("#polar-rows").innerHTML = rows.map(([k, v]) => `<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--line)"><span style="color:var(--muted)">${k}</span><b data-notr>${v}</b></div>`).join("");
+  $("#polar-copy").onclick = async () => { const t = rows.map(([k, v]) => `${k}: ${v}`).join("\n"); try{ await navigator.clipboard.writeText(t); toast(tr("Kopirano")); }catch{ toast(tr("Kopiranje nije uspjelo")); } };
+  $("#dlg-polar").showModal();
+}
+$("#rep-polar").onclick = () => { const id = $("#rep-coach").dataset.ride; dbAll().then(all => { const r = all.find(x => x.id === id); if(r) openPolar(r); }); };
 async function openReport(r){
   $("#rep-title").textContent = r.name;
   $("#rep-sub").textContent = new Date(r.start).toLocaleString(LOC);
