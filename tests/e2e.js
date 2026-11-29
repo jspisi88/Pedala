@@ -299,6 +299,17 @@ const wait = ms => new Promise(r => setTimeout(r, ms));
     srv.setEnv({ PEDALA_USER2: null, PEDALA_PASSWORD2: null }); await p.context().close(); await main.context().close();
   });
 
+  await test("Polar: the numbers for adding a session by hand in Polar Flow", async () => {
+    const p = await open({ speed: 100 });
+    await p.click("#chip-trainer"); await p.click("#c-sim"); await ride(p, 4000); await p.click("#sum-save"); await p.waitForTimeout(800);
+    await p.click('[data-view="history"]'); await p.waitForTimeout(400); await p.locator("[data-polar]").first().click();
+    const rows = await p.evaluate(() => [...document.querySelectorAll("#polar-rows > div")].map(d => d.textContent));
+    assert.deepEqual(rows.map(r => r.replace(/[0-9.:]+.*$/, "")), ["Duration", "Distance", "Speed max", "Speed avg", "HR max", "HR avg", "HR min", "Calories", "Cadence max", "Cadence avg"]);
+    assert.match(rows[0], /Duration\d\d:\d\d:\d\d/, "hh:mm:ss like the Polar form");
+    assert.match(rows[4], /HR max\d{2,3} bpm/);
+    await p.context().close();
+  });
+
   await test("feed: favourite channel videos and own playlist", async () => {
     srv.setEnv({ YOUTUBE_API_KEY: "AIzaSERVER" });
     const p = await open();
