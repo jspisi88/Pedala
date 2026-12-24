@@ -10,6 +10,7 @@
 //   POST /api/coach { action: "ask", icuKey, notes, athlete, question, chat, plan, rides, comments }
 //     -> { answer, changes: [{ session_id, action: "replace" | "skip" | "restore", workout_id, reason }] }
 //     a question outside a session; changes to the plan are only proposals, the app applies them when the athlete confirms
+//     plan: { info: { naziv, tjedan, od, lakši_tjedan }, sessions, options }, own plans included
 const AnthropicSDK = require("@anthropic-ai/sdk");
 const { profile } = require("../lib/session.js");
 const Anthropic = AnthropicSDK.default || AnthropicSDK;
@@ -81,8 +82,8 @@ module.exports = async (req, res) => {
     }
     if(!["comment", "ask", "week"].includes(b.action)) return res.status(400).json({ error: "Nepoznata akcija" });
     if(!enabled) return res.status(501).json({ error: "Trener nije uključen: na Vercelu dodaj ANTHROPIC_API_KEY i napravi Redeploy." });
-    if(b.action === "ask") return ask(b, icuKey, res);
-    if(b.action === "week") return week(b, icuKey, res);
+    if(b.action === "ask") return await ask(b, icuKey, res);     // await: errors have to reach the catch below
+    if(b.action === "week") return await week(b, icuKey, res);
     if(!b.ride && !b.icuId) return res.status(400).json({ error: "Nema treninga za komentar" });
 
     // what the coach looks at; intervals.icu parts are optional (no key, or the service is down)
@@ -116,6 +117,7 @@ async function ask(b, icuKey, res){
   const parts = [section("Sportaš", { ...pick(b.athlete || {}, ["ftp", "maxHr", "weight"]), danas: ymd(Date.now()) })];
   if(b.notes) parts.push(`## Sportaševe bilješke\n${String(b.notes).slice(0, 2000)}`);
   if(b.plan){
+    if(b.plan.info) parts.push(section("Plan", b.plan.info));
     parts.push(section("Plan za ovaj tjedan: treninzi (id = session_id) i njihovo stanje", b.plan.sessions || []));
     parts.push(b.plan.options?.length ? section("Mogući treninzi za zamjenu (id = workout_id)", b.plan.options)
       : "## Zamjene\nPopis zamjena nije poslan: možeš predložiti samo skip ili restore. Ako bi trebalo zamijeniti trening drugim, reci sportašu neka to izričito zatraži.");
@@ -136,6 +138,7 @@ async function ask(b, icuKey, res){
 async function week(b, icuKey, res){
   const parts = [section("Sportaš", { ...pick(b.athlete || {}, ["ftp", "maxHr", "weight"]), danas: ymd(Date.now()) })];
   if(b.notes) parts.push(`## Sportaševe bilješke\n${String(b.notes).slice(0, 2000)}`);
+  if(b.plan?.info) parts.push(section("Plan", b.plan.info));
   if(b.plan) parts.push(section("Plan: proteklih 7 dana i idućih 8, sa stanjem", (b.plan.sessions || []).slice(0, 40)));
   if(Array.isArray(b.rides) && b.rides.length) parts.push(section("Vožnje u Pedali proteklih 7 dana", b.rides.slice(0, 15)));
   if(icuKey){ const ctx = await icuContext(icuKey); parts.push(...ctx.parts(() => true)); }
