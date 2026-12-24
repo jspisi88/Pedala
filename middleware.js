@@ -64,7 +64,11 @@ function cookie(request, name){
   return "";
 }
 const croatian = request => /^(hr|bs|sr|sh)\b/i.test(request.headers.get("accept-language") || "");
-const safePath = p => typeof p === "string" && p.startsWith("/") && !p.startsWith("//") && !p.startsWith("/__") ? p : "/";
+/* only a path on this site, as the browser would read it ("/\evil.example" would lead elsewhere) */
+function safePath(p){
+  try{ const u = new URL(String(p), "https://pedala.invalid"); return String(p).startsWith("/") && u.host === "pedala.invalid" && !u.pathname.startsWith("/__") ? u.pathname + u.search + u.hash : "/"; }
+  catch{ return "/"; }
+}
 function redirect(location, setCookies){
   const h = new Headers({ location, "cache-control": "no-store" });
   for(const c of [].concat(setCookies || [])) h.append("set-cookie", c);

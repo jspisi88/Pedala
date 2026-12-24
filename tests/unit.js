@@ -31,7 +31,9 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
     const ok = await post("user=rider&password=" + encodeURIComponent("Tajna-šifra 1") + "&next=/plan");
     assert.equal(ok.headers.get("location"), "/plan");
     cookie = ok.headers.get("set-cookie"); assert.match(cookie, /Max-Age=31536000/); assert.match(cookie, /HttpOnly/);
-    assert.equal((await post("user=rider&password=" + encodeURIComponent("Tajna-šifra 1") + "&next=//evil.example")).headers.get("location"), "/");
+    // after the login only to a page of this site, however the address is written
+    for(const next of ["//evil.example", "/\\evil.example", "/\t/evil.example", "https://evil.example", "/__logout"])
+      assert.equal((await post("user=rider&password=" + encodeURIComponent("Tajna-šifra 1") + "&next=" + encodeURIComponent(next))).headers.get("location"), "/", JSON.stringify(next));
   });
   await test("middleware: the cookie lets requests through until the password changes", async () => {
     const withCookie = () => mw(req("/api/sync", { headers: { cookie: cookie.split(";")[0] } }));
@@ -85,9 +87,39 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
     const stale = (await call("POST", "/api/sync", { action: "state", sections: { settings: { at: 50, data: { ftp: 999 } } } })).body;
     assert.equal(stale.sections.settings.data.ftp, 165);
   });
-  await test("sync: a deleted ride is removed everywhere", async () => {
+  await test("sync: a deleted ride is removed everywhere, and stays when it is put back", async () => {
     const m = (await call("POST", "/api/sync", { action: "state", sections: {}, deleted: ["r-2"] })).body;
     assert.deepEqual(m.rides, ["r-1"]); assert.ok(!store.has("rides/r-2.json"));
+    assert.deepEqual((await call("POST", "/api/sync", { action: "state", sections: {}, restored: ["r-2"] })).body.deleted, []);
+    await call("POST", "/api/sync", { action: "ride", ride: ride("r-2") });
+    assert.deepEqual((await call("POST", "/api/sync", { action: "state", sections: {} })).body.rides.sort(), ["r-1", "r-2"]);
+  });
+  const state = async (k, at, data) => (await call("POST", "/api/sync", { action: "state", sections: { [k]: { at, data } } })).body.sections[k].data;
+  await test("sync: undoing a session, moving on to an own copy of the plan and ending it reach the other device", async () => {
+    const base = { id: "odrzivi14", start: "2026-11-09", skipped: {} };
+    await state("plan", 1000, { ...base, done: { "w1-tue": "r-1", "w1-thu": "r-2" }, mark: { "w1-tue": 10, "w1-thu": 11 } });
+    // undone later on the phone; the tablet, which has not heard of it, ticks off Sunday
+    await state("plan", 1010, { ...base, done: { "w1-thu": "r-2" }, mark: { "w1-tue": 20, "w1-thu": 11 } });
+    const m = await state("plan", 1020, { ...base, done: { "w1-tue": "r-1", "w1-thu": "r-2", "w1-sun": "r-3" }, mark: { "w1-tue": 10, "w1-thu": 11, "w1-sun": 15 } });
+    assert.deepEqual(Object.keys(m.done).sort(), ["w1-sun", "w1-thu"], "Tuesday stays undone");
+    // the phone goes on with its own copy of the built-in plan; the tablet's newer change does not bring the old one back
+    await state("plan", 1030, { ...m, id: "c-1", run: "odrzivi14-2026-11-09" });
+    const own = await state("plan", 1040, { ...m, done: { ...m.done, "w2-tue": "r-4" }, mark: { ...m.mark, "w2-tue": 30 } });
+    assert.equal(own.id, "c-1"); assert.equal(own.run, "odrzivi14-2026-11-09"); assert.equal(own.done["w2-tue"], "r-4");
+    // a new run of the same plan starts empty, and an ended plan is gone
+    assert.deepEqual((await state("plan", 1050, { ...base, run: "x1", done: {} })).done, {});
+    assert.equal(await state("plan", 1060, null), null);
+  });
+  await test("sync: coach comments, chat and own plans from two devices are put together", async () => {
+    await state("coach", 100, { "ride:1": { text: "A", at: 1 }, "ride:2": { error: "x", at: 9 } });
+    const c = await state("coach", 90, { "ride:2": { text: "B", at: 5 }, "ride:3": { pending: true, at: 7 } });
+    assert.deepEqual(Object.keys(c).sort(), ["ride:1", "ride:2", "ride:3"]); assert.equal(c["ride:2"].text, "B", "a written comment beats a failed one");
+    await state("coachChat", 100, [{ q: "1?", at: 1, a: "1" }, { q: "2?", at: 2, pending: true }]);
+    const chat = await state("coachChat", 110, [{ q: "2?", at: 2, a: "2" }, { q: "3?", at: 3, a: "3" }]);
+    assert.deepEqual(chat.map(x => x.a), ["1", "2", "3"]);
+    await state("plans", 100, { a: { id: "a", name: "A", at: 1, weeks: [] }, b: { id: "b", name: "B", at: 1, weeks: [] } });
+    const plans = await state("plans", 90, { a: { id: "a", name: "A2", at: 5, weeks: [] }, b: { id: "b", gone: true, at: 6 }, c: { id: "c", name: "C", at: 2, weeks: [] } });
+    assert.equal(plans.a.name, "A2"); assert.ok(plans.b.gone, "a deleted plan does not come back"); assert.equal(plans.c.name, "C");
   });
   await test("sync: a second profile has its own rides and plan", async () => {
     const anaCall = async (method, url, body) => { let out; await sync({ method, url, body, headers: { cookie: "pedala_session=ana.x" } }, { setHeader(){}, status(c){ this.c = c; return this; }, json(o){ out = { status: this.c, body: o }; } }); return out; };
@@ -115,7 +147,7 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
   await test("coach: no credit left gives a clear 402", async () => {
     process.env.ANTHROPIC_API_KEY = "sk-test";
     global.fetch = async () => new Response(JSON.stringify({ type: "error", error: { type: "invalid_request_error", message: "Your credit balance is too low to access the Anthropic API." } }), { status: 400, headers: { "content-type": "application/json" } });
-    try{ const r = await callCoach("POST", { action: "comment", ride: coachRide }); assert.equal(r.status, 402); assert.match(r.body.error, /nema kredita/); }
+    try{ for(const action of ["comment", "ask", "week"]){ const r = await callCoach("POST", { action, ride: coachRide, question: "Kako dalje?" }); assert.equal(r.status, 402, action); assert.match(r.body.error, /nema kredita/); } }
     finally{ global.fetch = realFetch; delete process.env.ANTHROPIC_API_KEY; }
   });
   await test("coach: a refusal is reported, not shown as a comment", async () => {
@@ -123,9 +155,11 @@ async function test(name, fn){ try{ await fn(); results.push(["ok", name]); }cat
     global.fetch = async (url, opt) => { sent = JSON.parse(opt.body); return new Response(JSON.stringify({ id: "m", type: "message", role: "assistant", model: "claude-opus-5-5",
       content: [], stop_reason: "refusal", stop_details: { type: "refusal", category: null }, usage: { input_tokens: 1, output_tokens: 0 } }), { headers: { "content-type": "application/json" } }); };
     try{
-      assert.equal((await callCoach("POST", { action: "comment", ride: coachRide, notes: "190 cm" })).status, 422);
+      assert.equal((await callCoach("POST", { action: "comment", ride: coachRide, notes: "vozim navečer" })).status, 422);
       assert.equal(sent.model, "claude-opus-5-5"); assert.equal(sent.output_config.effort, "low");
-      assert.match(sent.messages[0].content, /190 cm/); assert.match(sent.messages[0].content, /Sweet spot/);
+      assert.match(sent.messages[0].content, /vozim navečer/); assert.match(sent.messages[0].content, /Sweet spot/);
+      await callCoach("POST", { action: "week", plan: { info: { naziv: "Zimska baza", tjedan: 3, od: 8 }, sessions: [] } });
+      assert.match(sent.messages[0].content, /Zimska baza/, "the coach is told which plan it is");
     }finally{ global.fetch = realFetch; delete process.env.ANTHROPIC_API_KEY; }
   });
 
