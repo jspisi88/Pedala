@@ -29,11 +29,12 @@
 - **Ride report** like Zwift's: power by zone with heart rate, interval scores, power distribution, time in HR zones, power curve against the last 90 days.
 - **Progress:** fitness/fatigue/form (CTL/ATL/TSB), weekly volume, best powers, FTP over time.
 - **14-week training plan** (short weekday sessions, long Sunday Zone 2 ride; optionally two swims with technique drills, a brick run and an easy Friday run from 1 to 6 km, ticked off from intervals.icu) with progress tracking and a calendar file with reminders.
+- **Your own training plans:** put one together week by week in the app, from an empty plan or a copy of a ready-made one: workouts from the list or your own `.zwo` files, Zone 2 rides of any length, guided strength, runs, swims and anything else. A session can repeat every week and grow as it goes, easier weeks get less, and a running plan can be changed without losing progress.
 - **intervals.icu upload** of every ride, `.FIT` export for Strava, GoldenCheetah and others.
 - **Virtual coach:** a weekly review every Saturday, or a short comment after every session (in Croatian), on your Pedala rides and on everything else that reaches intervals.icu, such as runs and swims from a watch. You can also ask it questions or for a plan change ("I have a cold, what about this week?"); proposed changes are applied when you confirm them. Needs `ANTHROPIC_API_KEY`; about 6 cents per comment or answer.
 - **Strength at home:** a 12-week bodyweight plan (three circuits a week) with a guided player: countdown, voice cues, next exercise.
 - **Profiles:** more people on one deploy, each with their own data.
-- **Sync between phone and tablet** through Vercel Blob; backup and restore as a single `.json` file.
+- **Sync between phone and tablet** through Vercel Blob; backup and restore as a single `.json` file (rides, plans and settings, without API keys).
 
 ## Requirements
 
@@ -88,20 +89,23 @@ Tests (Node 20+):
 
 ```bash
 npm i --no-save playwright && npx playwright install chromium
-npm test               # unit tests (login, sync) and end-to-end tests in Chromium
+npm test               # unit tests (login, sync, coach) and end-to-end tests in Chromium, in up to four processes
+node tests/e2e.js "own plan"    # only the end-to-end tests with this in their name
 ```
 
 | Part | What it does |
 |---|---|
 | `BleTrainer`, `SimTrainer`, `BleHR`, `ZwiftClick`, `autoConnect` | Bluetooth devices, simulator, automatic reconnection |
-| `BUILTIN`, `parseZwo`, `PLAN`, `PLAN_WO` | Workouts, drills, training plan |
+| `BUILTIN`, `parseZwo` | Workouts, drills, `.zwo` import |
+| `PLAN`, `STRENGTH`, `planInfo`, `planSessions` | Training plans: the two built-in ones and your own, sessions with date and state |
+| `openPlanEditor`, `openItem`, `copyPlan` | Making and changing your own plans |
 | `parseGpx`, `CLIMBS`, `trainerGrade` | Routes, built-in climbs, virtual gears |
 | `tick`, `applyControl`, `softStep`, `steerHr` | Ride loop, soft start, heart-rate control |
 | `metrics`, `renderReport`, `drawProgress` | Metrics, ride report, progress |
 | `encodeFit` | FIT export |
 | `say`, `duckStart` | Voice announcements, turning YouTube down |
 | `tr`, `EN`, `EN_RX`, `ui` | English interface: the page is written in Croatian and translated as it renders |
-| `syncNow`, `syncIcu` | Sync between devices, intervals.icu upload |
+| `syncNow`, `syncIcu` | Sync between devices (merged in `api/sync.js`), intervals.icu upload |
 
 Ride samples are `[t, power W, cadence, heart rate, speed cm/s, distance m]`, plus `lat, lon, elevation` on routes.
 

@@ -34,11 +34,15 @@
   - kratki treninzi preko tjedna, duga nedjeljna vožnja u zoni 2;
   - po želji dva plivanja s vježbama tehnike, brick trčanje utorkom i lagano trčanje petkom od 1 do 6 km, koji se otkvače sami s intervals.icu;
   - praćenje napretka i kalendar (`.ics`) s podsjetnicima.
+- **Vlastiti planovi treninga:** složi plan po tjednima i danima, od praznog ili od kopije gotovog:
+  - treninzi s popisa ili tvoje `.zwo` datoteke, zona 2 koliko želiš dugo, vođena snaga, trčanje, plivanje i sve ostalo;
+  - trening se može ponavljati svaki tjedan i rasti, a u lakšim tjednima je kraći;
+  - plan možeš mijenjati i dok traje, a napredak ostaje.
 - **Slanje na intervals.icu** nakon svake vožnje i izvoz u `.FIT`.
 - **Virtualni trener:** subotom tjedni pregled, ili po izboru kratak komentar nakon svakog treninga, na vožnje iz Pedale i na sve ostalo što stigne na intervals.icu, npr. trčanje i plivanje sa sata. Možeš ga i pitati ili zatražiti promjenu plana („prehlađen sam, što s ovim tjednom?“); predložene promjene primjenjuju se kad ih potvrdiš. Treba `ANTHROPIC_API_KEY`; oko 6 centi po komentaru ili odgovoru.
 - **Snaga kod kuće:** plan od 12 tjedana s vlastitom težinom (tri kružna treninga tjedno) i vođenim treningom: odbrojavanje, glasovne najave, sljedeća vježba.
 - **Profili:** više osoba na istoj adresi, svaka sa svojim podacima.
-- **Sinkronizacija mobitela i tableta** preko Vercel Blob spremišta, uz sigurnosnu kopiju u `.json`.
+- **Sinkronizacija mobitela i tableta** preko Vercel Blob spremišta, uz sigurnosnu kopiju u `.json` (vožnje, planovi i postavke, bez API ključeva).
 
 ## Što treba
 
@@ -84,7 +88,8 @@ Aplikacija je jedna datoteka `index.html`, bez builda. Na serveru je pet malih d
 npm install
 npm run dev            # lokalni server na http://localhost:8765 s lažnim intervals.icu, YouTubeom i Blobom
 npm i --no-save playwright && npx playwright install chromium
-npm test               # testovi prijave i sinkronizacije te cijele aplikacije u Chromiumu
+npm test               # testovi prijave, sinkronizacije i trenera te cijele aplikacije u Chromiumu
+node tests/e2e.js "own plan"    # samo testovi aplikacije koji imaju ovo u nazivu
 ```
 
 Bez trenažera koristi **Spoji trenažer → Simulator**; `?simspeed=20` ga ubrzava 20 puta.

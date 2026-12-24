@@ -29,6 +29,7 @@ html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:400 1
 html,body{overflow:hidden;overscroll-behavior:none}
 body{touch-action:pan-x pan-y}   /* no pinch or double-tap zoom: a zoomed screen hides part of the ride view */
 button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{color-scheme:dark}          /* light calendar and clock icons, dark lists */
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--z2);outline-offset:2px}
 .app{display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:minmax(0,1fr);height:100dvh;min-height:0}
@@ -187,7 +188,7 @@ h1{font:700 40px/1.05 var(--num);margin:4px 0 4px}
 .weekbar div b{font:700 30px/1 var(--num)}
 .form{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:520px}
 .form label{display:flex;flex-direction:column;gap:5px;font-size:14px;color:var(--muted);font-weight:500}
-.form input,.form select{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text)}
+.form input,.form select,.form textarea{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text)}
 .form .full{grid-column:1/3}
 .check{flex-direction:row!important;align-items:center;gap:10px!important;color:var(--text)!important}
 .check input{width:20px;height:20px}
@@ -256,12 +257,35 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 .sess .missed{border-color:var(--z5)}
 .sess .skipped{opacity:.45}
 .sess .opt:not(.done){border-style:dashed}
-.sess .strength b::before{content:"💪 "}
+.sess .strength b::before{content:"💪 "} .sess .ride b::before{content:"🚴 "}
+/* plan editor: a bar for each week, then the seven days of the picked one */
+dialog h2:focus{outline:none}
+dialog .form{max-width:none}
+dialog .form input,dialog .form select,dialog .form textarea{background:var(--bg);width:100%;min-width:0}
+dialog .form .check input{width:20px;flex:none}
+.form textarea{resize:vertical}
+.with-unit{display:flex;align-items:center;gap:8px} .with-unit input{flex:1} .with-unit b{color:var(--text)}
+.wbars{display:flex;height:84px;margin:12px -6px;overflow-x:auto;overscroll-behavior-x:contain}
+.wbars>*{flex:1 0 24px;max-width:52px;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:3px;border:0;border-radius:6px;background:none;padding:4px 2px 2px;color:var(--muted);text-align:center}
+.wbars i{align-self:end;justify-self:center;width:100%;max-width:22px;border-radius:4px 4px 0 0;background:var(--z2)}
+.wbars .easy i{background:color-mix(in srgb,var(--z2) 62%,var(--panel))}
+.wbars small{border-top:1px solid var(--line);padding-top:3px;font:500 12px/1.2 var(--ui)}
+.wbars [aria-selected="true"]{background:var(--panel2);color:var(--text)} .wbars [aria-selected="true"] small{font-weight:700}
+.plan-card .wbars{height:62px;margin:8px -6px 0}
+.pe-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:2px 12px} .pe-head h3{margin:0;font:600 22px/1.2 var(--num)} .pe-head label{display:flex;margin-left:auto}
+.pe-head+.note{margin:8px 0}
+#pe-days{gap:0;margin:6px 0 12px}
+.pe-day{display:grid;grid-template-columns:34px minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.pe-day>b{font-weight:600;font-size:14px;color:var(--muted)}
+.pe-day>.btn{min-width:42px;font-weight:700}
+.pe-tools{justify-content:flex-start}
+dialog .pe-acts{position:sticky;bottom:-20px;margin:14px -20px -20px;padding:12px 20px max(14px,env(safe-area-inset-bottom));background:var(--panel);border-top:1px solid var(--line)}
 #wk-cd{font:700 min(26vw,120px)/1 var(--num);text-align:center;margin:8px 0 12px;font-variant-numeric:tabular-nums;color:var(--z2)}
 #dlg-strength[data-kind="work"] #wk-cd{color:var(--z3)} #dlg-strength[data-kind="rest"] #wk-name{color:var(--muted)}
 .sess .today{outline:2px solid var(--z2);outline-offset:1px}
-.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:50;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast{position:fixed;inset:auto auto 24px 50%;margin:0;border:0;width:max-content;max-width:92vw;transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-weight:600;z-index:50;opacity:0;pointer-events:none;transition:opacity .25s}
 .toast.show{opacity:1}
+body:has(dialog[open]) .toast{inset:12px auto auto 50%}          /* a dialog has its buttons at the bottom */
 
 /* responsive: phones and tablets upright. The ride view is a fixed grid that never scrolls:
    video on top, numbers in the middle, profile at the bottom. */
@@ -359,13 +383,13 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
 }
 @media (max-width: 520px){
   .best{grid-template-columns:1fr 1fr}
-  .top{gap:6px 8px;padding-left:10px;padding-right:10px}
+  .top{gap:6px 5px;padding-left:10px;padding-right:10px}
   .tabs{order:3;flex:1 1 100%;min-width:0;justify-content:space-between}
-  .tabs button{flex:1 1 0;min-width:0;padding:6px 2px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .tabs button{flex:1 1 auto;min-width:0;padding:6px 2px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .tabs button[data-view="settings"]{flex:0 0 38px}
   .tabs .tl{display:none} .tabs .ti{display:inline}
-  .brand{font-size:19px}
-  .chip{padding:4px 9px;font-size:13px}
+  .brand{font-size:18px;margin-right:0}
+  .chip{padding:5px 7px;font-size:12px;gap:5px;white-space:nowrap}
   .form{grid-template-columns:1fr}
   .form .full{grid-column:1}
 }
@@ -522,7 +546,7 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
   <main class="view" id="view-history">
     <div class="scroll"><div class="wrap">
       <h1>Povijest</h1>
-      <p class="lead">Vožnje se spremaju samo u ovaj preglednik. Svaku možeš skinuti kao .FIT za Stravu, intervals.icu ili GoldenCheetah, a sve odjednom kao sigurnosnu kopiju.</p>
+      <p class="lead">Vožnje se spremaju u ovaj preglednik i, kad je sinkronizacija uključena, u tvoj oblak. Svaku možeš skinuti kao .FIT, a sve zajedno s planovima i postavkama kao sigurnosnu kopiju.</p>
       <div class="dlg-acts" style="justify-content:flex-start;margin-bottom:14px">
         <button class="btn small" id="btn-backup">Izvezi sigurnosnu kopiju</button>
         <label class="btn small" for="backup-file" style="display:inline-block">Uvezi kopiju</label>
@@ -537,7 +561,7 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
   <main class="view" id="view-progress">
     <div class="scroll"><div class="wrap">
       <h1>Napredak</h1>
-      <p class="lead">Računa se iz vožnji spremljenih u ovom pregledniku.</p>
+      <p class="lead">Računa se iz vožnji spremljenih u Pedali.</p>
       <div id="coach-box"></div>
       <div id="pg-empty" class="list" hidden><div class="item"><div><h3>Još nema vožnji</h3><p>Spremi nekoliko vožnji i ovdje ćeš vidjeti formu, volumen i najbolje snage.</p></div></div></div>
       <div id="pg-body">
@@ -564,7 +588,7 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
   <main class="view" id="view-settings">
     <div class="scroll"><div class="wrap">
       <h1>Postavke</h1>
-      <p class="lead">Spremljeno samo na ovom uređaju.</p>
+      <p class="lead">Dijele se između tvojih uređaja, osim API ključeva, jezika i glasa.</p>
       <form class="form" id="settings-form">
         <label class="full" data-notr>Jezik · Language<select name="uiLang"><option value="hr">Hrvatski</option><option value="en">English</option></select></label>
         <label>FTP (W)<input name="ftp" type="number" min="80" max="600" step="1"></label>
@@ -590,7 +614,7 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
       <p class="note" id="icu-status"></p>
       <label class="check note" style="display:flex"><input type="checkbox" id="icu-auto"> Automatski pošalji svaku spremljenu vožnju na intervals.icu</label>
       <h2 class="section-title">Virtualni trener</h2>
-      <p class="note">Nakon svakog treninga Claude (Anthropic) napiše kratak komentar na hrvatskom: na vožnje iz Pedale i na sve ostalo što stigne na intervals.icu, npr. trčanje i plivanje sa sata. Komentari su u Napretku i u izvještaju vožnje.</p>
+      <p class="note">Claude (Anthropic) subotom napiše pregled tjedna na hrvatskom, a po želji i kratak komentar nakon svakog treninga: vožnje iz Pedale i svega što stigne na intervals.icu, npr. trčanja i plivanja sa sata. Možeš ga i nešto pitati ili zatražiti promjenu plana. Sve je u Napretku.</p>
       <p class="note" id="coach-status"></p>
       <label class="note" style="display:block;max-width:520px">Trener piše sam<select id="coach-mode" style="display:block;margin-top:5px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;color:var(--text);font:inherit">
         <option value="week">Tjedni pregled subotom (preporučeno)</option><option value="each">Komentar nakon svakog treninga</option><option value="off">Ništa, samo kad ga pitam</option></select></label>
@@ -665,6 +689,48 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
   <div class="dlg-acts" id="sess-acts"></div>
 </dialog>
 
+<dialog id="dlg-plan" class="wide">
+  <h2 id="pe-title" tabindex="-1" autofocus>Novi plan</h2>
+  <div class="form">
+    <label>Naziv plana<input id="pe-name" maxlength="60" autocomplete="off" placeholder="npr. Zimska baza"></label>
+    <label>Broj tjedana<input id="pe-weeks" type="number" min="1" max="52" step="1" inputmode="numeric"></label>
+  </div>
+  <p class="note" id="pe-sum" style="margin:10px 0 0"></p>
+  <div id="pe-bars"></div>
+  <div class="pe-head"><h3 id="pe-week"></h3><small class="note" id="pe-dates"></small><label class="check note"><input type="checkbox" id="pe-easy"> Lakši tjedan</label></div>
+  <p class="note" id="pe-hint">Dodaj trening na dan pritiskom na +. Ako u njemu uključiš „Ponovi u svim idućim tjednima“, ne moraš slagati svaki tjedan posebno; lakši tjedni (tamniji stupci) dobiju kraći trening.</p>
+  <div id="pe-days" class="weeks"></div>
+  <div class="dlg-acts pe-tools">
+    <button type="button" class="btn small" id="pe-copy1">Kopiraj u idući tjedan</button><button type="button" class="btn small" id="pe-copyall">Kopiraj u sve iduće</button><button type="button" class="btn small" id="pe-ins">Umetni tjedan iza</button>
+    <button type="button" class="btn small danger" id="pe-clear">Isprazni tjedan</button><button type="button" class="btn small danger" id="pe-del">Obriši tjedan</button>
+  </div>
+  <div class="dlg-acts pe-acts"><button type="button" class="btn" id="pe-cancel">Odustani</button><button type="button" class="btn primary" id="pe-save">Spremi plan</button></div>
+</dialog>
+
+<dialog id="dlg-item">
+  <h2 id="it-title" tabindex="-1" autofocus>Dodaj trening</h2>
+  <form class="form" id="item-form">
+    <label class="full">Vrsta<select name="kind">
+      <option value="ride">Vožnja u Pedali: trening s popisa</option><option value="z2">Vožnja u Pedali: zona 2 po trajanju</option><option value="strength">Snaga kod kuće: vođeni trening</option>
+      <option value="run">Trčanje</option><option value="swim">Plivanje</option><option value="out">Vožnja vani</option><option value="own">Snaga po svom</option><option value="other">Nešto drugo</option></select></label>
+    <label class="full" data-for="ride">Trening<select name="w"></select></label>
+    <label data-for="strength">Kružni trening<select name="circuit"></select></label>
+    <label data-for="strength">Razina<select name="level"></select></label>
+    <div class="full" data-for="ride strength"><canvas id="it-prof" style="display:block;width:100%;height:56px;margin-bottom:6px"></canvas><p class="note" id="it-info" style="margin:0"></p></div>
+    <label data-for="z2 run swim out own other">Trajanje (min)<input name="min" type="number" step="1" inputmode="numeric"></label>
+    <label data-for="run swim out">Udaljenost (km), neobavezno<input name="km" type="number" min="0" max="1000" step="0.01" inputmode="decimal"></label>
+    <label class="full" data-for="run swim out own other">Naziv, neobavezno<input name="label" maxlength="60" autocomplete="off"></label>
+    <label class="full" data-for="run swim out own other">Opis, neobavezno<textarea name="desc" rows="3" maxlength="2000"></textarea></label>
+    <label class="full">Dan<select name="d"></select></label>
+    <label class="full check"><input type="checkbox" name="opt"> Neobavezno (ne računa se kao propušteno)</label>
+    <label class="full check"><input type="checkbox" name="rep"> <span id="it-rep">Ponovi u svim idućim tjednima</span></label>
+    <div class="full" id="it-inc" hidden><label>Svaki idući tjedan duže za<span class="with-unit"><input name="inc" type="number" min="0" max="120" step="0.05" inputmode="decimal" placeholder="0"><b id="it-unit">min</b></span></label>
+      <p class="note" style="margin:6px 0 0">Lakši tjedni dobiju oko 70% trajanja.</p></div>
+  </form>
+  <div class="dlg-acts pe-tools" style="margin-top:12px"><button type="button" class="btn small danger" id="it-del">Ukloni trening</button><button type="button" class="btn small danger" id="it-delall">Ukloni i iz idućih tjedana</button></div>
+  <div class="dlg-acts pe-acts"><button type="button" class="btn" data-close>Odustani</button><button class="btn primary" type="submit" form="item-form">Spremi</button></div>
+</dialog>
+
 <dialog id="dlg-strength" class="wide">
   <p class="note" id="wk-title" style="margin:0 0 4px"></p>
   <p id="wk-phase" style="margin:0;font-weight:600"></p>
@@ -682,7 +748,7 @@ dialog.wide .sum{grid-template-columns:repeat(auto-fill,minmax(120px,1fr))}
   <div class="dlg-acts"><button class="btn" data-close>Odustani</button></div>
 </dialog>
 
-<div class="toast" id="toast" role="status"></div>
+<div class="toast" id="toast" role="status" popover="manual"></div>
 
 <script>
 "use strict";
@@ -693,9 +759,13 @@ const SIM_SPEED = Math.max(1, Math.min(200, +params.get("simspeed") || 1)); // t
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const fmtTime = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s/3600), m = Math.floor(s%3600/60), x = s%60;
   return h ? `${h}:${String(m).padStart(2,"0")}:${String(x).padStart(2,"0")}` : `${m}:${String(x).padStart(2,"0")}`; };
-function toast(msg){ const t=$("#toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),2600); }
+function toast(msg){
+  const t = $("#toast"); t.textContent = msg;
+  if(t.showPopover){ if(t.matches(":popover-open")) t.hidePopover(); t.showPopover(); }      // a popover, so that it is drawn above an open dialog
+  t.classList.add("show"); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove("show"), 2600);
+}
 /* keys shared between devices through api/sync.js; each change is time-stamped so the newest one wins */
-const SYNCED = ["settings", "plan", "workouts", "routes", "ytChannels", "ytPlaylists", "coach", "coachChat"];
+const SYNCED = ["settings", "plan", "plans", "workouts", "routes", "ytChannels", "ytPlaylists", "coach", "coachChat"];
 /* profiles: a second person logged in (pedala_ns cookie, set by middleware.js) keeps everything under their own name */
 const NS = (() => { try{ const m = document.cookie.match(/(?:^|;\s*)pedala_ns=([^;]+)/); return m ? decodeURIComponent(m[1]).replace(/[^\w-]/g, "") : ""; }catch{ return ""; } })();
 const LS = "pedala." + (NS ? NS + "." : "");
@@ -792,6 +862,7 @@ const EN = new Map(Object.entries({
   "Svaku minutu +20 W dok ne možeš više. FTP = 75% najbolje minute. Kad odustaneš, pritisni Završi.": "+20 W every minute until you can't go on. FTP = 75% of your best minute. When you stop, press Finish.",
   "Visoka kadenca, mirno sjedi": "High cadence, stay seated", "Visoka kadenca": "High cadence", "Niska kadenca": "Low cadence",
   "Niska kadenca, teški gaz": "Low cadence, big gear", "Samo lijeva noga": "Left leg only", "Samo desna noga": "Right leg only", "Obje noge": "Both legs",
+  "Nema mjesta za još treninga. Ukloni neki stari pa probaj ponovno.": "No room for more workouts. Remove an old one and try again.",
   "Neispravan XML": "Invalid XML", "Nema <workout> elementa": "No <workout> element", "Trening nema intervala": "The workout has no intervals",
   "Neispravan GPX": "Invalid GPX", "GPX nema točaka rute": "The GPX has no route points", "GPX nema visinu (ele), pa nema profila terena": "The GPX has no elevation (ele), so there is no profile",
   "Ruta je kraća od 200 m": "The route is shorter than 200 m",
@@ -825,14 +896,15 @@ const EN = new Map(Object.entries({
   "Zona 2": "Zone 2", "Pon": "Mon", "Sri": "Wed", "Pet": "Fri", "plivanje": "swim", "trčanje": "run", "brick": "brick",
   "Plivanje i trčanje u planu": "Swims and runs in the plan", "Snaga kod kuće": "Strength at home", "snaga": "strength", "Zagrijavanje": "Warm-up", "Istezanje": "Stretching",
   "Odmor": "Rest", "Odmor između krugova": "Rest between rounds", "Krug": "Round", "vježba": "exercise", "Sljedeće": "Next", "Zadnja vježba": "Last exercise",
-  "Trening snage je odrađen": "Strength session done", "Završiti trening? Ako je odrađena barem polovica, računa se kao odrađen.": "End the session? It counts as done if at least half of it is.",
+  "Trening snage je odrađen": "Strength session done", "Većina treninga je preskočena, pa se ne računa kao odrađen": "Most of the session was skipped, so it does not count as done", "Završiti trening? Ako je odrađena barem polovica, računa se kao odrađen.": "End the session? It counts as done if at least half of it is.",
   "Završiti plan?": "End the plan?", "Potraži na intervals.icu": "Look on intervals.icu",
   "intervals.icu nije povezan na ovom uređaju (Postavke → intervals.icu)": "intervals.icu is not connected on this device (Settings → intervals.icu)", "intervals.icu se ne javlja": "intervals.icu is not answering",
-  "Na intervals.icu za te dane postoji samo": "On intervals.icu those days only have", "Na intervals.icu još nema treninga za taj dan. Polar Flow ponekad kasni; probaj kasnije.": "intervals.icu has no activity for that day yet. Polar Flow is sometimes late; try again later.", "Plan: trening sa sata je otkvačen": "Plan: a session from your watch was ticked off", "Uto": "Tue", "Čet": "Thu", "Ned": "Sun", "Danas": "Today", "prag": "threshold", "duga vožnja": "long ride",
-  "lakši": "easier", "odrađeno": "done", "preskočeno": "skipped", "propušteno": "missed", "h vožnje": "h ridden", "dosljednost": "consistency",
+  "Na intervals.icu za te dane postoji samo": "On intervals.icu those days only have", "Na intervals.icu još nema treninga za taj dan. Polar Flow ponekad kasni; probaj kasnije.": "intervals.icu has no activity for that day yet. Polar Flow is sometimes late; try again later.", "Plan: trening sa sata je otkvačen": "Plan: a session from your watch was ticked off", "Uto": "Tue", "Čet": "Thu", "Sub": "Sat", "Ned": "Sun", "Danas": "Today", "Bez treninga": "Nothing planned",
+  "vožnja vani": "outdoor ride", "ostalo": "other", "zona 2": "zone 2", "lagano": "easy", "vožnja": "ride", "neobavezno": "optional", "prag": "threshold", "duga vožnja": "long ride",
+  "lakši": "easier", "odrađeno": "done", "preskočeno": "skipped", "propušteno": "missed", "h vožnje": "h ridden", "h treninga": "h trained", "dosljednost": "consistency",
   "Početak (ponedjeljak)": "Start (Monday)", "Pokreni plan": "Start plan", "Vozi sada": "Ride now", "Više": "More",
   "Plan je završen 🎉": "Plan complete 🎉", "Odradi ramp test ako već nisi i postavi novi FTP.": "Do the ramp test if you haven't yet, and set your new FTP.",
-  "Kalendar i podsjetnik": "Calendar and reminder", "Uto i Čet u": "Tue and Thu at", "Nedjeljom u": "Sundays at", "Podsjetnik": "Reminder", "prije": "before",
+  "Kalendar i podsjetnik": "Calendar and reminder", "Preko tjedna u": "Weekdays at", "Vikendom u": "Weekends at", "Podsjetnik": "Reminder", "prije": "before",
   "Preuzmi plan kao kalendar (.ics) i uvezi ga u Google Kalendar. Svaki trening dobiva podsjetnik prije početka.": "Download the plan as a calendar (.ics) and import it into Google Calendar. Every session gets a reminder before it starts.",
   "Preuzmi kalendar (.ics)": "Download calendar (.ics)",
   "Google Kalendar kod uvoza zanemaruje podsjetnike iz datoteke, pa ga postavi ovako: na računalu u Google Kalendaru napravi novi kalendar": "Google Calendar ignores the reminders in an imported file, so set it up like this: on a computer, create a new calendar in Google Calendar called",
@@ -840,11 +912,33 @@ const EN = new Map(Object.entries({
   "dodaj obavijest (npr. 2 sata prije), pa": "add a notification (e.g. 2 hours before), then in", "Postavke → Uvoz i izvoz": "Settings → Import & export",
   "uvezi datoteku u kalendar Pedala. Samsung Kalendar i Outlook čitaju podsjetnik iz same datoteke.": "import the file into the Pedala calendar. Samsung Calendar and Outlook read the reminder from the file itself.",
   "Promijeni početak": "Change start", "Završi plan": "End plan", "Poništi": "Undo", "Preskoči": "Skip", "Označi odrađeno": "Mark done", "Zatvori": "Close",
-  "Novi početak plana (GGGG-MM-DD, ponedjeljak):": "New plan start (YYYY-MM-DD, a Monday):", "Završiti plan? Vožnje ostaju u Povijesti.": "End the plan? Your rides stay in History.",
+  "Završiti plan? Vožnje ostaju u Povijesti.": "End the plan? Your rides stay in History.",
   "Trening": "Workout",
+  // all plans and the plan editor
+  "Trenutni plan": "Current plan", "Natrag na trenutni plan": "Back to the current plan", "Svi planovi i novi plan": "All plans and a new one", "Uredi plan": "Edit plan", "Odaberi drugi plan": "Pick another plan",
+  "Moji planovi": "My plans", "Gotovi planovi": "Ready-made plans", "Napravi svoj plan": "Make your own plan", "Prazan plan": "Empty plan",
+  "Uredi": "Edit", "Kopiraj plan": "Copy plan", "Nastavi uređivanje": "Keep editing",
+  "Završiti trenutni plan i pokrenuti ovaj? Vožnje ostaju u Povijesti.": "End the current plan and start this one? Your rides stay in History.",
+  "Odbaciti nespremljene promjene plana?": "Discard the unsaved changes to the plan?", "Odbaciti promjene plana?": "Discard the changes to the plan?",
+  "Ugrađeni plan se ne mijenja, nego dobivaš svoju kopiju i nastavljaš s njom. Početak i napredak ostaju. Nastaviti?": "A ready-made plan does not change: you get your own copy and carry on with it. The start and your progress stay. Continue?",
+  "Novi plan": "New plan", "Naziv plana": "Plan name", "npr. Zimska baza": "e.g. Winter base", "Broj tjedana": "Number of weeks", "Lakši tjedan": "Easier week",
+  "Dodaj trening na dan pritiskom na +. Ako u njemu uključiš „Ponovi u svim idućim tjednima“, ne moraš slagati svaki tjedan posebno; lakši tjedni (tamniji stupci) dobiju kraći trening.": "Add a session to a day with +. Turn on “Repeat in all following weeks” there and you won't have to put every week together separately; easier weeks (darker bars) get a shorter session.",
+  "Kopiraj u idući tjedan": "Copy to next week", "Kopiraj u sve iduće": "Copy to all later weeks", "Umetni tjedan iza": "Insert a week after", "Isprazni tjedan": "Empty the week", "Obriši tjedan": "Delete the week", "Spremi plan": "Save plan",
+  "Zamijeniti treninge u idućem tjednu?": "Replace the sessions in the next week?", "Zamijeniti treninge u svim idućim tjednima?": "Replace the sessions in all later weeks?",
+  "Kopirano u idući tjedan": "Copied to next week", "Kopirano u sve iduće tjedne": "Copied to all later weeks",
+  "Obrisati sve treninge u ovom tjednu?": "Delete all sessions in this week?", "Obrisati ovaj tjedan s treninzima? Idući tjedni pomiču se unaprijed.": "Delete this week and its sessions? The later weeks move up.",
+  "Dodaj barem jedan trening": "Add at least one session", "Plan je spremljen": "Plan saved", "Plan se nije spremio: u pregledniku nema više mjesta": "The plan was not saved: the browser has no room left",
+  "Dodaj trening": "Add a session", "Vrsta": "Type", "Vožnja u Pedali: trening s popisa": "Ride in Pedala: a workout from the list", "Vožnja u Pedali: zona 2 po trajanju": "Ride in Pedala: zone 2 for a set time",
+  "Snaga kod kuće: vođeni trening": "Strength at home: guided session", "Trčanje": "Run", "Plivanje": "Swim", "Vožnja vani": "Outdoor ride", "Snaga po svom": "Your own strength session", "Nešto drugo": "Something else",
+  "Kružni trening": "Circuit", "Razina": "Level", "Početna: 30 s rada, 30 s odmora, 3 kruga": "Beginner: 30 s work, 30 s rest, 3 rounds", "Početna, krug manje": "Beginner, a round less",
+  "Srednja: 40 s rada, 20 s odmora, 3 kruga": "Intermediate: 40 s work, 20 s rest, 3 rounds", "Srednja, krug manje": "Intermediate, a round less", "Teža: 45 s rada, 15 s odmora, 4 kruga": "Harder: 45 s work, 15 s rest, 4 rounds", "Teža, krug manje": "Harder, a round less",
+  "Prag, VO2max i oporavak, do 30 min": "Threshold, VO2max and recovery, up to 30 min", "Trajanje (min)": "Length (min)", "Udaljenost (km), neobavezno": "Distance (km), optional", "Naziv, neobavezno": "Name, optional", "Opis, neobavezno": "Description, optional",
+  "Dan": "Day", "Neobavezno (ne računa se kao propušteno)": "Optional (does not count as missed)", "Ponovi u svim idućim tjednima": "Repeat in all following weeks",
+  "Svaki idući tjedan duže za": "Longer every week by", "Lakši tjedni dobiju oko 70% trajanja.": "Easier weeks get about 70% of the length.", "Ukloni trening": "Remove session", "Ukloni i iz idućih tjedana": "Remove from later weeks too", "Spremi": "Save",
+  "Upiši trajanje": "Enter the length", "Upiši trajanje ili udaljenost": "Enter the length or the distance",
   // history, report, progress
-  "Vožnje se spremaju samo u ovaj preglednik. Svaku možeš skinuti kao .FIT za Stravu, intervals.icu ili GoldenCheetah, a sve odjednom kao sigurnosnu kopiju.":
-    "Rides are saved in this browser only. Download any of them as .FIT for Strava, intervals.icu or GoldenCheetah, or all of them at once as a backup.",
+  "Vožnje se spremaju u ovaj preglednik i, kad je sinkronizacija uključena, u tvoj oblak. Svaku možeš skinuti kao .FIT, a sve zajedno s planovima i postavkama kao sigurnosnu kopiju.":
+    "Rides are saved in this browser and, when sync is on, in your own cloud storage. Download any of them as .FIT, or everything together with plans and settings as a backup.",
   "Izvezi sigurnosnu kopiju": "Export backup", "Uvezi kopiju": "Import backup", "Zadnjih 7 dana": "Last 7 days", "Zadnjih 30 dana": "Last 30 days",
   "vožnji": "rides", "W prosj.": "W avg", "Izvještaj": "Report", "Obriši": "Delete", "Šaljem…": "Sending…", "Ponovi slanje": "Retry upload", "Na intervals.icu": "To intervals.icu",
   "Još nema vožnji": "No rides yet", "Odvozi prvi trening i spremi ga na kraju. Pojavit će se ovdje.": "Ride your first workout and save it at the end. It will show up here.",
@@ -853,7 +947,7 @@ const EN = new Map(Object.entries({
   "Snaga": "Power", "Izvedba": "Score", "Pogođeno": "Hit", "intervala (unutar ±5% cilja).": "intervals (within ±5% of target).",
   "Raspodjela snage": "Power distribution", "Vrijeme u zonama pulsa": "Time in heart-rate zones", "Krivulja snage": "Power curve",
   "Ova vožnja": "This ride", "Najbolje u zadnjih 90 dana": "Best of the last 90 days",
-  "Računa se iz vožnji spremljenih u ovom pregledniku.": "Worked out from the rides saved in this browser.",
+  "Računa se iz vožnji spremljenih u Pedali.": "Worked out from the rides saved in Pedala.",
   "Spremi nekoliko vožnji i ovdje ćeš vidjeti formu, volumen i najbolje snage.": "Save a few rides and you'll see your form, volume and best powers here.",
   "Forma": "Form", "Kondicija": "Fitness", "Umor": "Fatigue", "Dnevni TSS": "Daily TSS", "Graf forme": "Form chart", "Rad": "Work", "Još nema": "None yet",
   "Kondicija (CTL) je prosjek dnevnog TSS-a kroz 42 dana, umor (ATL) kroz 7 dana, a forma (TSB) je kondicija minus umor. Kad je forma jako negativna, treba odmor.":
@@ -870,7 +964,7 @@ const EN = new Map(Object.entries({
   "Skinuti .FIT datoteku sada?": "Download the .FIT file now?", "Odbaciti vožnju bez spremanja?": "Discard the ride without saving?",
   "Procjena FTP-a iz ramp testa:": "FTP estimate from the ramp test:",
   // settings
-  "Spremljeno samo na ovom uređaju.": "Saved on this device.", "Težina (kg)": "Weight (kg)", "Prednji lančanik (zubi)": "Chainring (teeth)",
+  "Dijele se između tvojih uređaja, osim API ključeva, jezika i glasa.": "Shared between your devices, except API keys, language and voice.", "Težina (kg)": "Weight (kg)", "Prednji lančanik (zubi)": "Chainring (teeth)",
   "Zwift Cog (zubi)": "Zwift Cog (teeth)", "Maksimalni puls (bpm)": "Max heart rate (bpm)",
   "Zone pulsa: Z1 do 60%, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 iznad 90% maksimalnog.": "Heart-rate zones: Z1 up to 60%, Z2 60–70%, Z3 70–80%, Z4 80–90%, Z5 above 90% of max.",
   "YouTube API ključ (samo ako nije postavljen na Vercelu)": "YouTube API key (only if it is not set on Vercel)",
@@ -889,15 +983,15 @@ const EN = new Map(Object.entries({
   "U aplikaciji Polar Flow: dodaj trening ručno (Session info) i prepiši ove brojke.": "In the Polar Flow app: add a session by hand (Session info) and copy these numbers.",
   "Virtualni trener": "Virtual coach", "Trener": "Coach", "Trener piše sam": "The coach writes on its own", "Tjedni pregled subotom (preporučeno)": "A weekly review on Saturdays (recommended)",
   "Komentar nakon svakog treninga": "A comment after every session", "Ništa, samo kad ga pitam": "Nothing, only when I ask", "Tjedni pregled": "Weekly review", "Tjedni pregled sada": "Weekly review now",
-  "Nakon svakog treninga Claude (Anthropic) napiše kratak komentar na hrvatskom: na vožnje iz Pedale i na sve ostalo što stigne na intervals.icu, npr. trčanje i plivanje sa sata. Komentari su u Napretku i u izvještaju vožnje.":
-    "After every session Claude (Anthropic) writes a short comment in Croatian: on rides from Pedala and on everything else that reaches intervals.icu, such as runs and swims from a watch. Comments are under Progress and in the ride report.",
+  "Claude (Anthropic) subotom napiše pregled tjedna na hrvatskom, a po želji i kratak komentar nakon svakog treninga: vožnje iz Pedale i svega što stigne na intervals.icu, npr. trčanja i plivanja sa sata. Možeš ga i nešto pitati ili zatražiti promjenu plana. Sve je u Napretku.":
+    "On Saturdays Claude (Anthropic) writes a review of your week in Croatian and, if you like, a short comment after every session: rides from Pedala and anything that reaches intervals.icu, such as runs and swims from a watch. You can also ask it something or ask for a change to the plan. It is all under Progress.",
   "Bilješke za trenera (visina, ciljevi, ozljede, što želiš pratiti)": "Notes for the coach (height, goals, injuries, what you want to track)",
   "Trener je uključen (ANTHROPIC_API_KEY je postavljen na Vercelu). Za ostale treninge treba i intervals.icu ključ.": "The coach is on (ANTHROPIC_API_KEY is set on Vercel). Other activities also need an intervals.icu key.",
   "Trener nije uključen. Na": "The coach is off. On", "napravi API ključ, na Vercelu ga dodaj kao": "create an API key, add it on Vercel as", "i napravi": "and",
   ". Jedan komentar stoji oko 6 centi, a mjesečni limit potrošnje postavi u Consoleu.": ". One comment costs about 6 cents; set a monthly spend limit in the Console.",
   "Trener nije uključen. Upute su u Postavkama, kod Virtualnog trenera.": "The coach is off. See Settings → Virtual coach.",
   "Komentari će se pojaviti nakon sljedećeg treninga.": "Comments will show up after your next session.", "Trener piše komentar…": "The coach is writing…",
-  "Komentar nije uspio": "Comment failed", "Na Anthropic računu nema kredita. Nadoplati ga na console.anthropic.com → Billing.": "There is no credit left on the Anthropic account. Top it up at console.anthropic.com → Billing.", "Pokušaj ponovno": "Try again", "Komentar trenera": "Coach's comment",
+  "Komentar nije uspio": "Comment failed", "prekinuto prije odgovora": "interrupted before the answer", "Na Anthropic računu nema kredita. Nadoplati ga na console.anthropic.com → Billing.": "There is no credit left on the Anthropic account. Top it up at console.anthropic.com → Billing.", "Pokušaj ponovno": "Try again", "Komentar trenera": "Coach's comment",
   "Trener je komentirao vožnju (Napredak → Trener)": "The coach commented on your ride (Progress → Coach)",
   "Pitaj trenera": "Ask the coach", "Trener ovaj mjesec": "Coach this month", "Pošalji": "Send", "Komentari treninga": "Session comments", "Ti": "You", "Trener piše odgovor…": "The coach is writing…",
   "Odgovor nije uspio": "No answer", "Prijedlog promjene plana": "Proposed plan change", "Primijeni": "Apply", "Primijenjeno": "Applied", "Plan je promijenjen": "Plan changed",
@@ -933,7 +1027,7 @@ const EN = new Map(Object.entries({
   "Sad pritisni bilo koju tipku na drugom dijelu (−).": "Now press any button on the other pod (−).",
   "To je isti dio kao za +. Pritisni tipku na drugom dijelu (−).": "That is the same pod as +. Press a button on the other pod (−).",
   "Dijelovi Clicka postavljeni: + i −": "Click pods set: + and −", "Ovaj dio je +. Drugi dio spoji gumbom Click −.": "This pod is +. Connect the other one with the Click − button.",
-  "Click + je već spojen": "Click + is already connected", "Click − je već spojen": "Click − is already connected",
+  "Click + je već spojen": "Click + is already connected", "Click ± je već spojen": "Click ± is already connected", "Click − je već spojen": "Click − is already connected",
   "Nepoznata tipka na Clicku. Postavi je u Postavkama (Zwift Click).": "Unknown Click button. Set it up in Settings (Zwift Click).",
   "Postavi tipke ispočetka": "Set up buttons again", "Zadnji paketi s Clicka": "Last packets from the Click", "Još ništa.": "Nothing yet.", "Tipkovnica": "Keyboard",
   "Razmak: kreni / pauza. Strelice gore i dolje: intenzitet u ERG treningu ili brzina u slobodnoj vožnji.": "Space: start / pause. Up and down arrows: intensity in an ERG workout, or gear in free ride.",
@@ -1085,10 +1179,34 @@ function gattConnect(dev, ms = 12000){
   });
 }
 
-class BleTrainer {
-  constructor(onData, onStatus){ this.onData = onData; this.onStatus = onStatus; this.q = Promise.resolve(); this.lastPower = null; this.lastGrade = null; this.mode = null; }
+/* What the trainer, the heart rate strap and the Click have in common. Once it is set up, a lost connection starts
+   one reconnect loop (never two: they would cut each other off); when that gives up the device is let go (onLost),
+   so it can be connected again by hand or by autoConnect(). */
+class BleDevice {
+  tries = 8; gap = 1500; offText = "";
+  async attach(dev){
+    this.device = dev; await this.setup();
+    dev.addEventListener("gattserverdisconnected", () => this.reconnect());
+    if(!dev.gatt.connected) this.reconnect();          // already gone again
+  }
+  async reconnect(){
+    if(this.closing || this.retrying) return;
+    this.retrying = true; this.onStatus("wait", "Ponovno spajam…");
+    for(let i = 0; i < this.tries && !this.closing; i++){
+      await new Promise(r => setTimeout(r, this.gap));
+      if(this.closing) break;
+      try{ await this.setup(); if(!this.device.gatt.connected) throw new Error("veza je opet pukla"); this.retrying = false; this.onBack?.(); return; }
+      catch(e){ console.warn("reconnect", e); }
+    }
+    this.retrying = false; if(this.closing) return;
+    this.closing = true; this.onStatus("off", this.offText); this.onLost?.();
+  }
+}
+class BleTrainer extends BleDevice {
+  offText = "Trenažer odspojen";
+  constructor(onData, onStatus){ super(); this.onData = onData; this.onStatus = onStatus; this.q = Promise.resolve(); this.lastPower = null; this.lastGrade = null; this.mode = null; }
   async connect(){ await this.attach(await navigator.bluetooth.requestDevice({ filters: [{ services: [FTMS] }] })); rememberDevice("trainer", this.device); }
-  attach(dev){ this.device = dev; dev.addEventListener("gattserverdisconnected", () => this.reconnect()); return this.setup(); }
+  onBack(){ toast("Trenažer ponovno spojen"); }
   async setup(){
     this.onStatus("wait", "Spajam…");
     const server = await gattConnect(this.device);
@@ -1107,15 +1225,6 @@ class BleTrainer {
     if(this.mode === "erg" && this.pendingPower != null) this.setPower(this.pendingPower);
     if(this.mode === "sim" && this.pendingGrade != null) this.setGrade(this.pendingGrade);
     this.onStatus("on", this.device.name || "Trenažer");
-  }
-  async reconnect(){
-    if(this.closing) return;
-    this.onStatus("wait", "Ponovno spajam…");
-    for(let i = 0; i < 8; i++){
-      try{ await new Promise(r => setTimeout(r, 1500)); await this.setup(); toast("Trenažer ponovno spojen"); return; }
-      catch(e){ console.warn("reconnect", e); }
-    }
-    this.onStatus("off", "Trenažer odspojen");
   }
   write(bytes){
     this.q = this.q.then(() => this.cp && this.cp.writeValueWithResponse(new Uint8Array(bytes))).catch(e => console.warn("FTMS write", e));
@@ -1156,10 +1265,10 @@ class SimTrainer {
   disconnect(){ clearInterval(this.timer); }
 }
 
-class BleHR {
-  constructor(onHR, onStatus){ this.onHR = onHR; this.onStatus = onStatus; }
+class BleHR extends BleDevice {
+  offText = "Puls";
+  constructor(onHR, onStatus){ super(); this.onHR = onHR; this.onStatus = onStatus; }
   async connect(){ await this.attach(await navigator.bluetooth.requestDevice({ filters: [{ services: [HR_SVC] }] })); rememberDevice("hr", this.device); }
-  attach(dev){ this.device = dev; dev.addEventListener("gattserverdisconnected", () => this.reconnect()); return this.setup(); }
   async setup(){
     this.onStatus("wait", "Spajam…");
     const s = await gattConnect(this.device);
@@ -1168,7 +1277,6 @@ class BleHR {
     c.oncharacteristicvaluechanged = e => { const v = e.target.value; this.onHR(v.getUint8(0) & 1 ? v.getUint16(1, true) : v.getUint8(1)); };
     this.onStatus("on", "Puls");
   }
-  async reconnect(){ for(let i=0;i<8;i++){ try{ await new Promise(r=>setTimeout(r,1500)); await this.setup(); return; }catch{} } this.onStatus("off","Puls"); }
 }
 
 /* ============ workouts ============ */
@@ -1249,7 +1357,8 @@ function parseZwo(text, fileName){
 
 const totalDur = w => w.segs.reduce((a, s) => a + s.d, 0);
 const allWorkouts = () => [...BUILTIN, ...store.get("workouts", [])];
-const findWorkout = id => allWorkouts().find(w => w.id === id) || PLAN_WO[id] || (/^s-[ABC]-\d+$/.test(id || "") ? strengthWorkout(id[2], +id.slice(4) - 1) : null);
+const findWorkout = id => BUILTIN.find(w => w.id === id) || PLAN_WO[id] || (/^p-z\d+$/.test(id || "") ? zone2(+id.slice(3)) : /^s-[ABC]-\d+$/.test(id || "") ? strengthWorkout(id[2], +id.slice(4) - 1)
+  : store.get("workouts", []).find(w => w.id === id) || null);
 const segFrac = (w, s, frac) => s.lo + (s.hi - s.lo) * frac;
 const toWatts = (w, v) => w.abs ? v : v * settings.ftp;
 
@@ -1260,6 +1369,7 @@ const S = {
   workout: null, route: null, bias: 1, gear: 10, v: 0,
   running: false, started: false, t: 0, woT: 0, startMs: 0,
   samples: [], dist: 0, lastSeg: -1, idle: 0, autoPaused: false,
+  d0: 0,   // distance ridden before the current route: the position on it is dist - d0
   laps: [], lap: null, hrP: null, hrOff: 0, hrWarned: false, hrAt: 0, hrHold: 0, soft: null, lowCad: 0,
 };
 /* virtual gearing: same ratios as Zwift */
@@ -1267,7 +1377,8 @@ const GEARS = [0.75,0.87,0.99,1.11,1.23,1.38,1.53,1.68,1.86,2.04,2.22,2.40,2.61,
 const G = 9.81, CRR = 0.004, CDA_RHO = 0.5 * 1.2 * 0.32, WHEEL_M = 2.105;
 const riderMass = () => settings.weight + 9;
 function roadForce(v, gradePct){ const th = Math.atan(gradePct / 100), m = riderMass(); return m * G * (CRR * Math.cos(th) + Math.sin(th)) + CDA_RHO * v * v; }
-function roadGrade(){ return S.route ? gradeAt(S.route, S.dist) : 0; }
+const routePos = () => S.dist - S.d0;
+function roadGrade(){ return S.route ? gradeAt(S.route, routePos()) : 0; }
 /* Force the trainer must apply so the pedals feel like the virtual gear on this road:
    pedal torque = F_road * Gv * R = F_trainer * Gp * R  ->  F_trainer = F_road * Gv / Gp.
    FTMS sim mode turns grade into force, so we send the grade that produces F_trainer. */
@@ -1351,6 +1462,7 @@ function colGrade(r, d0, d1){ const h = Math.max(60, d1 - d0) / 2, m = (d0 + d1)
 const gradeColor = g => cssVar(g < 2 ? "--z2" : g < 5 ? "--z3" : g < 8 ? "--z4" : g < 11 ? "--z5" : "--z6");
 
 function onData(d){
+  S.dataAt = performance.now();
   if(d.power != null) S.live.power = d.power;
   if(d.cadence != null) S.live.cadence = d.cadence;
   if(d.hr && !S.hrm) setHr(d.hr);
@@ -1360,6 +1472,13 @@ function onData(d){
 }
 function setHr(v){ S.live.hr = v; S.hrAt = performance.now(); }
 const hrFresh = () => S.live.hr > 0 && performance.now() - (S.hrAt || 0) < 5000 / (S.trainer instanceof SimTrainer ? SIM_SPEED : 1);
+/* a sensor that went quiet (connection lost, strap taken off) must not keep its last value: without this a
+   disconnected trainer would go on recording the same watts, and auto-pause would never notice */
+function dropStale(){
+  if(S.trainer instanceof SimTrainer) return;
+  if((S.live.power || S.live.cadence) && performance.now() - (S.dataAt || 0) > 4000){ S.live.power = S.live.cadence = 0; S.pBuf = []; }
+  if(S.live.hr && !hrFresh()) S.live.hr = 0;
+}
 const power3s = () => S.pBuf.length ? Math.round(S.pBuf.reduce((a, x) => a + x[1], 0) / S.pBuf.length) : 0;
 
 function setChip(id, cls, text){ const c = $(id); c.className = "chip " + cls; c.lastElementChild.textContent = text; }
@@ -1534,9 +1653,10 @@ const ytFrames = () => [$("#vid-frame"), $("#music-frame iframe")].filter(Boolea
 const ytSend = (f, func, args = []) => { try{ f.contentWindow.postMessage(JSON.stringify({ event: "command", func, args }), "*"); }catch{} };
 const duck = { n: 0, t: null };
 function duckStart(u){
-  const end = () => { duck.n = Math.max(0, duck.n - 1); if(!duck.n){ clearTimeout(duck.t); duck.t = setTimeout(unduck, 400); } };
+  let over = false;                                                  // onend and the timer below: whichever comes first counts, once
+  const end = () => { if(over) return; over = true; duck.n--; if(!duck.n){ clearTimeout(duck.t); duck.t = setTimeout(unduck, 400); } };
   u.onend = u.onerror = end;
-  setTimeout(() => { if(duck.n) end(); }, 1500 + String(u.text).length * 90);    // some Android voices never fire onend
+  setTimeout(end, 1500 + String(u.text).length * 90);                // some Android voices never fire onend
   duck.n++; clearTimeout(duck.t);
   for(const f of ytFrames()) if(f.dataset.ducked == null){ const v = ytVolume.get(f.contentWindow) ?? 100; f.dataset.ducked = v; ytSend(f, "setVolume", [Math.round(v * .25)]); }
 }
@@ -1581,6 +1701,7 @@ function applyControl(){
 
 function tick(){
   const dt = 1;
+  dropStale();
   if(S.running){
     // auto pause when not pedaling for 4 s
     if(settings.autoPause && S.live.cadence < 5 && S.live.power < 5){ S.idle++; if(S.idle >= 4){ pause(true); return render(); } } else S.idle = 0;
@@ -1589,7 +1710,7 @@ function tick(){
     const v = erg ? (S.v = speedFromPower(S.live.power)) : stepSpeed(S.live.power, roadGrade(), dt);
     S.live.speed = v * 3.6; S.dist += v * dt;
     const smp = [S.t, Math.round(S.live.power), Math.round(S.live.cadence), S.live.hr || 0, Math.round(v * 100), Math.round(S.dist)];
-    if(S.route){ const [la, lo] = S.route.lat ? posAt(S.route, S.dist) : [NaN, NaN]; smp.push(la, lo, Math.round(eleAt(S.route, S.dist) * 10) / 10); }
+    if(S.route){ const [la, lo] = S.route.lat ? posAt(S.route, routePos()) : [NaN, NaN]; smp.push(la, lo, Math.round(eleAt(S.route, routePos()) * 10) / 10); }
     S.samples.push(smp);
     const c = currentSeg();
     lapTick(c, targetNow());
@@ -1598,7 +1719,7 @@ function tick(){
     if(c && c.i !== S.lastSeg){ if(S.lastSeg !== -1 && settings.beep) beep(880, .18); S.lastSeg = c.i; }
     if(c && settings.beep && c.left <= 3.5 && c.left > 0.5 && c.i < S.workout.segs.length - 1) beep(520, .07);
     if(S.workout && !c){ finishWorkout(); }
-    if(S.route && S.dist >= S.route.len){ S.dist = S.route.len; finishWorkout(); }
+    if(S.route && routePos() >= S.route.len){ S.dist = S.d0 + S.route.len; finishWorkout(); }
     applyControl();
   } else if(S.autoPaused && S.live.cadence > 20){
     resume();
@@ -1611,7 +1732,7 @@ function startClock(){ if(!tickTimer) tickTimer = setInterval(tick, 1000 / (S.tr
 
 function start(){
   if(!S.trainer){ $("#dlg-connect").showModal(); return; }
-  if(!S.started){ S.started = true; S.startMs = Date.now(); S.samples = []; S.t = 0; S.woT = 0; S.dist = 0; S.v = 0; S.lastSeg = -1; S.laps = []; S.lap = null; S.hrP = null; S.hrWarned = false; }
+  if(!S.started){ S.started = true; S.startMs = Date.now(); S.samples = []; S.t = 0; S.woT = 0; S.dist = S.d0 = 0; S.v = 0; S.lastSeg = -1; S.laps = []; S.lap = null; S.hrP = null; S.hrWarned = false; }
   S.running = true; S.autoPaused = false; S.idle = 0; if(S.trainer.stopped) S.trainer.stopped = false;
   softStart(); S.hrHold = 60; applyControl(); startClock(); wakeLock(); yt("playVideo"); render();
 }
@@ -1982,12 +2103,12 @@ function render(){
     $("#iv-next").textContent = n ? `Sljedeće: ${fmtTime(n.d)} ${n.free ? "slobodno" : n.hr ? "na pulsu " + hrTarget(n) : "na " + Math.round(toWatts(S.workout, (n.lo + n.hi) / 2) * S.bias) + " W"}${n.cad ? " · " + cadTxt(n.cad) + " rpm" : ""}${n.note ? " · " + n.note : ""}` : "Zadnji interval";
     $("#wo-left").textContent = S.workout.test ? "Vozi dok možeš, onda Završi" : "Još " + fmtTime(totalDur(S.workout) - S.woT);
   } else if(S.route){
-    const r = S.route, left = Math.max(0, r.len - S.dist);
+    const r = S.route, pos = routePos(), left = Math.max(0, r.len - pos);
     ib.hidden = false;
     $("#iv-lbl").textContent = "Do cilja";
     $("#iv-cd").textContent = (left / 1000).toFixed(left < 10000 ? 2 : 1) + " km";
-    $("#iv-next").textContent = `Još ${Math.round(climbLeft(r, S.dist))} m uspona · visina ${Math.round(eleAt(r, S.dist))} m`;
-    $("#wo-left").textContent = `${(S.dist / 1000).toFixed(1)} / ${(r.len / 1000).toFixed(1)} km`;
+    $("#iv-next").textContent = `Još ${Math.round(climbLeft(r, pos))} m uspona · visina ${Math.round(eleAt(r, pos))} m`;
+    $("#wo-left").textContent = `${(pos / 1000).toFixed(1)} / ${(r.len / 1000).toFixed(1)} km`;
   } else { ib.hidden = true; $("#wo-left").textContent = ""; }
 
   const sb = $("#btn-start");
@@ -2057,12 +2178,12 @@ function drawProfile(cv = $("#profile")){
     const cols = Math.max(1, Math.floor(W));
     for(let x = 0; x < cols; x++){ const d0 = x / cols * r.len, d1 = (x + 1) / cols * r.len, gr = colGrade(r, d0, d1);
       g.fillStyle = gradeColor(gr); g.fillRect(x, Y(Math.max(eleAt(r, d0), eleAt(r, d1))), 1.2, H); }
-    const cx = X(S.dist);
+    const cx = X(routePos());
     g.fillStyle = "rgba(21,27,38,.55)"; g.fillRect(0, 0, cx, H);
     g.strokeStyle = cssVar("--text"); g.lineWidth = 1.5; g.beginPath();
     for(let i = 0; i < n; i += Math.max(1, Math.floor(n / W))){ const x = X(i * STEP), y = Y(r.ele[i]); i ? g.lineTo(x, y) : g.moveTo(x, y); } g.stroke();
-    drawHr(g, S.samples.map(s => [X(s[5]), s[3]]), H, lw);
-    g.fillStyle = cssVar("--text"); g.beginPath(); g.arc(cx, Y(eleAt(r, S.dist)), big ? 7 : 5, 0, 7); g.fill();
+    drawHr(g, S.samples.filter(s => s[5] >= S.d0).map(s => [X(s[5] - S.d0), s[3]]), H, lw);
+    g.fillStyle = cssVar("--text"); g.beginPath(); g.arc(cx, Y(eleAt(r, routePos())), big ? 7 : 5, 0, 7); g.fill();
     g.fillStyle = cssVar("--muted"); g.font = "500 12px Barlow, system-ui";
     g.fillText(`${Math.round(r.minEle)}–${Math.round(r.maxEle)} m`, big ? W - 90 : 2, big ? 18 : 12);
     return;
@@ -2098,7 +2219,8 @@ function drawProfile(cv = $("#profile")){
 
 function setWorkout(w){
   if(S.started && !confirm(tr("Trenutna vožnja će se nastaviti s novim treningom. Nastaviti?"))) return;
-  S.workout = w; S.route = null; S.woT = 0; S.lastSeg = -1; S.bias = 1; S.hrOff = 0; S.hrP = null; S.lap = null; store.set("lastRoute", null);
+  lapClose();   // mid-ride: the interval so far stays in the report
+  S.workout = w; S.route = null; S.woT = 0; S.lastSeg = -1; S.bias = 1; S.hrOff = 0; S.hrP = null; store.set("lastRoute", null);
   $("#wo-name").textContent = w ? w.name : "Slobodna vožnja";
   $("#wo-meta").textContent = w && !w.test ? `· ${fmtTime(totalDur(w))}` : "";
   store.set("lastWorkout", w ? w.id : null);
@@ -2107,7 +2229,7 @@ function setWorkout(w){
 
 function setRoute(r){
   if(S.started && !confirm(tr("Trenutna vožnja će se nastaviti na novoj ruti od početka. Nastaviti?"))) return;
-  S.workout = null; S.route = r; S.dist = 0; S.v = 0; S.bias = 1;
+  lapClose(); S.workout = null; S.route = r; S.d0 = S.dist; S.v = 0; S.bias = 1; S.hrP = null;   // the kilometres so far stay, the route starts from its beginning
   $("#wo-name").textContent = r.name;
   $("#wo-meta").textContent = `· ${(r.len / 1000).toFixed(1)} km · ↑${r.gain} m`;
   store.set("lastRoute", r.id); store.set("lastWorkout", null);
@@ -2145,13 +2267,16 @@ function renderWorkouts(){
     el.querySelector("h3").textContent = w.name;
     el.querySelector("p").textContent = `${w.test ? "Do otkaza, obično 20–30 min" : fmtTime(totalDur(w)) + " · ~" + tss + " TSS"}${w.desc ? " · " + w.desc : ""}`;
     el.querySelector("[data-pick]").onclick = () => setWorkout(w);
-    el.querySelector("[data-del]")?.addEventListener("click", () => { store.set("workouts", store.get("workouts", []).filter(x => x.id !== w.id)); renderWorkouts(); });
+    el.querySelector("[data-del]")?.addEventListener("click", () => {
+      const used = Object.values(ownPlans()).find(q => !q.gone && q.weeks?.some(k => k.items.some(it => it.w === w.id)));
+      if(used && !confirm(ui(`Trening je u planu „${used.name}“. Ipak ga ukloniti?`, `This workout is part of the plan “${used.name}”. Remove it anyway?`))) return;
+      store.set("workouts", store.get("workouts", []).filter(x => x.id !== w.id)); renderWorkouts(); });
     list.append(el);
     requestAnimationFrame(() => { const cv = el.querySelector("canvas"); const [g, W, H] = sizeCanvas(cv);
       const maxF = Math.max(1.3, ...w.segs.map(s => Math.max(toWatts(w, s.lo), toWatts(w, s.hi)) / settings.ftp)) * 1.05; drawWorkoutBlocks(g, w, W, H, maxF, 1); });
   } }
-  const sp = plan(), wi = isStrengthPlan(sp) ? Math.max(0, Math.min(STRENGTH.weeks - 1, Math.floor((Date.now() - fromYmd(sp.start)) / (7 * 864e5)))) : 0;
-  const h = document.createElement("h3"); h.className = "vsect"; h.textContent = tr("Snaga kod kuće"); isStrengthPlan(sp) ? list.prepend(h) : list.append(h);
+  const ss = planSessions(), wi = strengthLevel(ss), lead = ss.some(x => x.w.steps) && !ss.some(isRide);
+  const h = document.createElement("h3"); h.className = "vsect"; h.textContent = tr("Snaga kod kuće"); lead ? list.prepend(h) : list.append(h);
   let at = h;
   for(const k of ["A", "B", "C"]){
     const w = strengthWorkout(k, wi), el = document.createElement("div"); el.className = "item";
@@ -2187,7 +2312,7 @@ async function renderHistory(){
     el.querySelector("[data-rep]").onclick = () => openReport(r);
     el.querySelector("[data-icu]")?.addEventListener("click", () => queueIcu(r));
     el.querySelector("[data-del]").onclick = async () => { if(confirm(tr("Obrisati ovu vožnju? Obrisat će se i na drugim uređajima."))){
-      await dbDel(r.id); store.set("syncDeleted", [...store.get("syncDeleted", []), r.id]); syncSoon(); renderHistory(); } };
+      await dbDel(r.id); store.set("syncDeleted", [...store.get("syncDeleted", []), r.id]); store.set("syncRestored", store.get("syncRestored", []).filter(id => id !== r.id)); syncSoon(); renderHistory(); } };
     list.append(el);
     requestAnimationFrame(() => { const cv = el.querySelector("canvas"); const [g, W, H] = sizeCanvas(cv); const n = r.samples.length;
       for(let i = 0; i < n; i += Math.max(1, Math.floor(n / W))){ const f = r.samples[i][1] / r.ftp; g.fillStyle = zoneColor(f); g.fillRect(i / n * W, H - Math.min(1, f / 1.6) * H, Math.max(1, W / n + .5), H); } });
@@ -2291,9 +2416,10 @@ function drawProgress(){
   [t0, t0 + span / 2, now].forEach(t => c3.xLabel(clamp(X3(t), c3.L + 16, c3.L + c3.w - 16), shortDate(t)));
 }
 
-/* ============ backup ============ */
+/* ============ backup ============
+   Everything that sync shares between devices plus all rides. API keys stay out: the file may end up anywhere. */
 async function exportBackup(){
-  const data = { app: "pedala", version: 1, exported: Date.now(), settings, workouts: store.get("workouts", []), routes: routes(), rides: await dbAll() };
+  const data = { app: "pedala", version: 2, exported: Date.now(), ...Object.fromEntries(SYNCED.map(k => [k, store.get(k, null)])), settings: publicSettings(), rides: await dbAll() };
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: "application/json" }));
   a.download = `pedala-kopija-${new Date().toISOString().slice(0, 10)}.json`;
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -2302,13 +2428,21 @@ async function exportBackup(){
 async function importBackup(file){
   let data; try{ data = JSON.parse(await file.text()); }catch{ toast("Datoteka nije ispravna kopija"); return; }
   if(data?.app !== "pedala" || !Array.isArray(data.rides)){ toast("Ovo nije Pedala kopija"); return; }
-  const have = new Set((await dbAll()).map(r => r.id)); let n = 0;
-  for(const r of data.rides) if(r?.id && r.m && !have.has(r.id)){ await dbPut(r); n++; }
-  const merge = (key, list) => { const cur = store.get(key, []), ids = new Set(cur.map(x => x.id)); return store.set(key, cur.concat((list || []).filter(x => x?.id && !ids.has(x.id)))); };
-  merge("workouts", data.workouts);
-  if(!merge("routes", data.routes)) toast("Rute nisu stale u preglednik");
-  if(data.settings && confirm(tr("Preuzeti i postavke iz kopije (FTP, težina, brzine)?"))){ Object.assign(settings, data.settings); store.set("settings", settings); fillSettings(); }
-  toast(`Uvezeno novih vožnji: ${n}`); renderHistory();
+  const have = new Set((await dbAll()).map(r => r.id)), back = []; let n = 0;
+  for(const r of data.rides) if(r?.id && r.m && !have.has(r.id)){ await dbPut(r); back.push(r.id); n++; }
+  store.set("syncDeleted", store.get("syncDeleted", []).filter(id => !back.includes(id)));   // deleted once, wanted again: sync must not delete them a second time
+  store.set("syncRestored", [...new Set([...store.get("syncRestored", []), ...back])]);
+  // only what is missing here is added; the running plan only when there is none
+  const add = (key, list) => { const cur = store.get(key, []), ids = new Set(cur.map(x => x.id)), more = (list || []).filter(x => x?.id && !ids.has(x.id)); return !more.length || store.set(key, cur.concat(more)); };
+  add("workouts", data.workouts); add("ytChannels", data.ytChannels); add("ytPlaylists", data.ytPlaylists);
+  if(data.coach) store.set("coach", { ...data.coach, ...coachNotes() });
+  if(data.coachChat && !coachChat().length) store.set("coachChat", data.coachChat);
+  const mine = ownPlans(), more = Object.entries(data.plans || {}).filter(([id, q]) => Array.isArray(q?.weeks) && !ownPlan(id)); let kept = true;
+  if(more.length) kept = store.set("plans", { ...mine, ...Object.fromEntries(more.map(([id, q]) => [id, { ...q, at: Date.now() }])) });
+  if(data.plan && !plan() && kept) store.set("plan", data.plan);
+  if(!add("routes", data.routes)) toast("Rute nisu stale u preglednik");
+  if(data.settings && confirm(tr("Preuzeti i postavke iz kopije (FTP, težina, brzine)?"))){ for(const [k, v] of Object.entries(data.settings)) if(!SYNC_SKIP.includes(k)) settings[k] = v; store.set("settings", settings); fillSettings(); }
+  toast(`Uvezeno novih vožnji: ${n}`); renderHistory(); syncSoon();
 }
 $("#btn-backup").onclick = () => exportBackup().catch(e => toast("Izvoz nije uspio: " + e.message));
 $("#backup-file").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if(f) await importBackup(f); };
@@ -2388,11 +2522,15 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 /* ============ virtual coach (api/coach.js, Claude) ============
    After every training session the coach writes a short comment: rides saved in Pedala right after saving, and every
    other activity that reaches intervals.icu (runs and swims from a watch…) when the app opens. Comments are kept in
-   store "coach" (shared between devices) as { "ride:<id>" | "icu:<id>": { text | error | pending, at, title, date } }. */
+   store "coach" (shared between devices) as { "ride:<id>" | "icu:<id>" | "week:<date>": { text | error | pending, at, title, date } }. */
 let coachServer = false;                                   // ANTHROPIC_API_KEY is set on Vercel
 const coachMode = () => settings.coachMode || "week";   // week: a review on Saturdays; each: a comment after every session; off
 const coachOn = () => coachServer && coachMode() === "each" && Date.now() > store.get("coachPause", 0);   // paused for 12 h when the credit runs out
 const coachNotes = () => store.get("coach", {});
+/* "pending" is only true for a few minutes: later than that the app was closed before the answer arrived, and it can be asked for again */
+const coachWaiting = n => !!n?.pending && Date.now() - (n.t || n.at) < 3 * 60000;
+const coachError = n => n.error || tr("prekinuto prije odgovora");
+const coachDue = n => !n || !n.text && (n.pending ? !coachWaiting(n) : Date.now() - n.at > 12 * 36e5);   // never written, interrupted, or failed half a day ago
 function saveCoachNote(key, note){
   const all = { ...coachNotes(), [key]: note };
   const keep = Object.entries(all).sort((a, b) => (b[1].date || b[1].at) - (a[1].date || a[1].at)).slice(0, 80);
@@ -2406,14 +2544,14 @@ function coachRidePayload(r){
   const w = findWorkout(r.workoutId), sess = planSessions().find(x => plan()?.done?.[x.id] === r.id);
   const { best, ...m } = r.m;
   return { id: r.id, name: r.name, start: new Date(r.start).toISOString(), desc: w?.desc, route: r.route || undefined, ftp: r.ftp, maxHr: r.maxHr,
-    plan: sess ? { tjedan: sess.week, dan: sess.day, trening: sess.w.name } : undefined,
+    plan: sess ? { tjedan: sess.week, dan: sess.label, trening: sess.w.name } : undefined,
     m: { ...m, trajanje_min: Math.round(m.duration / 60), najbolje_w: best },
     laps: (r.laps || []).filter(l => l.dur >= 20).map(l => ({ naziv: l.name, s: l.dur, snaga: l.avgP, cilj: l.tgt, vrsta_cilja: l.kind, ostvareno_posto: l.score,
       puls: l.avgHr || null, kadenca: l.avgCad, cilj_kadenca: l.cadTgt, uputa: l.note })),
     minutes: { korak_s: step, stupci: ["min", "W", "rpm", "bpm"], podaci: rows } };
 }
 async function coachAsk(key, payload, title, date){
-  const old = coachNotes()[key]; if(old?.pending && Date.now() - old.at < 3 * 60000) return null;
+  if(coachWaiting(coachNotes()[key])) return null;
   saveCoachNote(key, { pending: true, at: Date.now(), title, date }); renderCoachViews();
   try{
     const r = await fetch("/api/coach", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "comment", icuKey: icuKey() || undefined,
@@ -2437,14 +2575,16 @@ function coachWeekPayload(){
     stanje: x.done ? "odrađen" : x.skipped ? "preskočen" : x.past ? (x.optional ? "neobavezan, nije odrađen" : "propušten") : x.today ? "danas" : "predstoji" })) : null;
   return { sessions, from };
 }
+/* which plan it is and how far along, so that the coach can tell an own plan from the built-in ones */
+function coachPlanInfo(p){ const i = planInfo(p), n = i ? planWeek(p, i.weeks) + 1 : 0; return i ? { info: { naziv: i.name, tjedan: n, od: i.weeks, lakši_tjedan: i.easy.includes(n) || undefined } } : {}; }
 async function coachWeek(manual = false){
   const sat = lastSaturday(), key = "week:" + ymd(sat), note = coachNotes()[key];
-  if(!manual && (!coachServer || coachMode() !== "week" || Date.now() <= store.get("coachPause", 0) || Date.now() - sat > 3 * 864e5 || note && (note.text || note.pending || Date.now() - note.at < 12 * 36e5))) return null;
+  if(!manual && (!coachServer || coachMode() !== "week" || Date.now() <= store.get("coachPause", 0) || Date.now() - sat > 3 * 864e5 || !coachDue(note))) return null;
   const { sessions, from } = coachWeekPayload(); let rides = [];
   try{ rides = (await dbAll()).filter(r => r.start >= from.getTime()).sort((a, b) => a.start - b.start).map(r => ({ datum: ymd(new Date(r.start)), naziv: r.name,
     min: Math.round(r.m.duration / 60), tss: r.m.tss, np: r.m.np, puls: r.m.avgHr || undefined,
     intervali: (() => { const sc = (r.laps || []).filter(l => l.score != null && l.dur >= 30); return sc.length ? `${sc.filter(l => l.hit).length} od ${sc.length} u ±5% cilja` : undefined; })() })); }catch{}
-  return coachAsk(key, { action: "week", plan: sessions ? { sessions } : null, rides }, "Tjedni pregled", sat.getTime() + 12 * 36e5);
+  return coachAsk(key, { action: "week", plan: sessions ? { ...coachPlanInfo(plan()), sessions } : null, rides }, "Tjedni pregled", sat.getTime() + 12 * 36e5);
 }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") coachWeek().catch(() => {}); });
 
@@ -2457,9 +2597,9 @@ async function coachCheck(){
     if(!r.ok) return;
     const { activities = [] } = await r.json(), notes = coachNotes(), mine = (await dbAll()).map(x => x.start);
     const todo = activities.map(a => ({ ...a, t: Date.parse(a.start) }))
-      .filter(a => !String(a.external_id || "").startsWith("r-") && !mine.some(t => Math.abs(t - a.t) < 5 * 60000)   // Pedala's own rides
+      .filter(a => !fromPedala(a) && !mine.some(t => Math.abs(t - a.t) < 5 * 60000)   // Pedala's own rides
         && a.t > Date.now() - 7 * 864e5 && (a.minutes == null || a.minutes >= 5)
-        && (!notes["icu:" + a.id] || notes["icu:" + a.id].error && Date.now() - notes["icu:" + a.id].at > 12 * 36e5))
+        && coachDue(notes["icu:" + a.id]))
       .sort((a, b) => b.t - a.t).slice(0, 2);
     for(const a of todo){
       const x = planSessions().find(s => !isRide(s) && s.w.sport === icuSport(a.type) && s.d === String(a.start).slice(0, 10));
@@ -2477,8 +2617,8 @@ function coachMonthUsd(){
   return [...Object.values(coachNotes()), ...coachChat()].filter(x => x.usd != null && x.at >= m0.getTime()).reduce((a, x) => a + x.usd, 0);
 }
 function coachNoteHtml(n){
-  return n.text ? `<p data-notr style="white-space:pre-line;color:var(--text);margin:6px 0 0">${n.text.replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c])}</p>${usdTag(n.usd)}`
-    : n.pending ? `<p>${tr("Trener piše komentar…")}</p>` : `<p style="color:var(--z5)">${tr("Komentar nije uspio")}: ${String(n.error).replace(/[<>&]/g, "")}</p>`;
+  return n.text ? `<p data-notr style="white-space:pre-line;color:var(--text);margin:6px 0 0">${esc(n.text)}</p>${usdTag(n.usd)}`
+    : coachWaiting(n) ? `<p>${tr("Trener piše komentar…")}</p>` : `<p style="color:var(--z5)">${tr("Komentar nije uspio")}: ${esc(coachError(n))}</p>`;
 }
 function renderCoachBox(){
   const box = $("#coach-box"); if(!box) return;
@@ -2494,16 +2634,16 @@ function renderCoachBox(){
     $("#coach-q").addEventListener("keydown", e => { if(e.key === "Enter" && (e.ctrlKey || e.metaKey)) $("#coach-form").requestSubmit(); });
   }
   $("#coach-form").hidden = $("#coach-week-row").hidden = !coachServer;
-  const month = coachMonthUsd(); $("#coach-month").textContent = month ? `${tr("Trener ovaj mjesec")}: ≈ $${month.toFixed(2)}` : "";
-  const list = Object.entries(coachNotes()).sort((a, b) => (b[1].date || b[1].at) - (a[1].date || a[1].at)).slice(0, 10), el = $("#coach-list");
+  const list = Object.entries(coachNotes()).sort((a, b) => (b[1].date || b[1].at) - (a[1].date || a[1].at)).slice(0, 10), el = $("#coach-list"), thisWeek = "week:" + ymd(lastSaturday());
   if(!coachServer && !list.length) el.innerHTML = `<p class="note">Trener nije uključen. Upute su u Postavkama, kod Virtualnog trenera.</p>`;
   else if(!list.length) el.innerHTML = `<p class="note">Komentari će se pojaviti nakon sljedećeg treninga.</p>`;
-  else el.innerHTML = `<div class="list">` + list.map(([k, n]) => `<div class="item" data-k="${k}"><div><h3></h3>${coachNoteHtml(n)}</div>${n.error && coachServer ? `<div class="acts"><button class="btn small" data-retry>Pokušaj ponovno</button></div>` : ""}</div>`).join("") + `</div>`;
+  else el.innerHTML = `<div class="list">` + list.map(([k, n]) => `<div class="item" data-k="${esc(k)}"><div><h3></h3>${coachNoteHtml(n)}</div>${!n.text && !coachWaiting(n) && coachServer && (!k.startsWith("week:") || k === thisWeek) ? `<div class="acts"><button class="btn small" data-retry>Pokušaj ponovno</button></div>` : ""}</div>`).join("") + `</div>`;
   el.querySelectorAll("[data-k]").forEach(item => {
     const k = item.dataset.k, n = coachNotes()[k];
     item.querySelector("h3").textContent = `${tr(n.title || "Trening")} · ${coachDate(n.date || n.at)}`;
     item.querySelector("[data-retry]")?.addEventListener("click", async () => {
       if(k.startsWith("icu:")) coachAsk(k, { icuId: k.slice(4) }, n.title, n.date).catch(() => {});
+      else if(k.startsWith("week:")) coachWeek(true).catch(() => {});
       else { const r = (await dbAll()).find(x => "ride:" + x.id === k); if(r) coachRide(r).catch(() => {}); }
     });
   });
@@ -2512,9 +2652,9 @@ function renderCoachBox(){
 /* ---- questions outside a session; the coach may propose plan changes, applied when the rider confirms ---- */
 const coachChat = () => store.get("coachChat", []);
 function saveChat(fn){ const c = coachChat(); fn(c); store.set("coachChat", c.slice(-20)); }
-const esc = t => String(t).replace(/[<>&]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" })[c]);
-async function coachQuestion(q){
-  const at = Date.now(); saveChat(c => c.push({ q, at, pending: true })); renderCoachThread();
+const esc = t => String(t ?? "").replace(/[<>&"]/g, c => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;" })[c]);
+async function coachQuestion(q, at = Date.now()){        // at: of an earlier question that got no answer, asked again as the same entry (t = when)
+  saveChat(c => { const x = c.find(y => y.at === at); if(x){ delete x.error; Object.assign(x, { pending: true, t: Date.now() }); } else c.push({ q, at, pending: true }); }); renderCoachThread();
   const p = plan(), now = Date.now();
   // kept short on purpose (cost): this week of the plan (and next week from Saturday on), the list of swaps only when a change is asked for
   const mon = new Date(now); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - ((mon.getDay() + 6) % 7));
@@ -2522,9 +2662,10 @@ async function coachQuestion(q){
   const sessions = p ? planSessions(p).filter(x => x.date >= mon && x.date < until).map(x => ({ id: x.id, datum: x.d, trening: x.w.name, min: woMin(x.w),
     stanje: x.done ? "odrađen" : x.skipped ? "preskočen" : x.past ? (x.optional ? "neobavezan, nije odrađen" : "propušten") : x.today ? "danas" : "predstoji", zamijenjen: x.swapped || undefined })) : null;
   const wantsChange = /promijen|zamijen|preskoč|preskoc|pomakn|izbaci|umjesto|zamjen|ne mogu|nemam vremena|bolest|prehla|grip|putuj|na putu|odgod|lakš|laks|skrat|ozlijed|ozljed|boli|izmjen|drugi trening/i.test(q);
-  const wi = p ? Math.max(0, Math.min(planWeeks(p) - 1, Math.floor((now - fromYmd(p.start)) / (7 * 864e5)))) : 0;
-  const options = wantsChange && isStrengthPlan(p) ? ["A", "B", "C"].map(k => strengthWorkout(k, wi)).map(w => ({ id: w.id, naziv: w.name, min: w.min }))
-    : wantsChange ? [...new Map(Object.values(PLAN_WO).map(w => [w.id, w])).values()].map(w => ({ id: w.id, naziv: w.name, min: woMin(w), opis: String(w.desc || "").slice(0, 70) })) : [];
+  // swaps: the strength circuits when the plan has them, and rides (the plan's own and the built-in ones) unless it is only strength
+  const all = p && wantsChange ? planSessions(p) : [], strong = all.some(x => x.w.steps), rideOpts = new Map([...Object.values(PLAN_WO), ...all.filter(isRide).map(x => x.w)].map(w => [w.id, w]));
+  const options = !wantsChange ? [] : [...(strong ? ["A", "B", "C"].map(k => strengthWorkout(k, strengthLevel(all))).map(w => ({ id: w.id, naziv: w.name, min: w.min })) : []),
+    ...(!strong || all.some(isRide) ? [...rideOpts.values()].map(w => ({ id: w.id, naziv: w.name, min: woMin(w), opis: String(w.desc || "").slice(0, 70) })) : [])];
   let rides = []; if(!icuOn()) try{ rides = (await dbAll()).filter(r => r.start > now - 21 * 864e5).sort((a, b) => b.start - a.start)   // intervals.icu already has them
     .map(r => ({ datum: ymd(new Date(r.start)), naziv: r.name, min: Math.round(r.m.duration / 60), tss: r.m.tss, snaga: r.m.avgP, puls: r.m.avgHr || undefined })); }catch{}
   const comments = Object.values(coachNotes()).filter(n => n.text).sort((a, b) => (b.date || b.at) - (a.date || a.at)).slice(0, 3)
@@ -2532,7 +2673,7 @@ async function coachQuestion(q){
   const chat = coachChat().filter(x => x.a).slice(-2).flatMap(x => [{ sportas: x.q.slice(0, 400) }, { trener: x.a.slice(0, 600) }]);
   try{
     const r = await fetch("/api/coach", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "ask", question: q, icuKey: icuKey() || undefined,
-      notes: settings.coachAbout || "", athlete: { ftp: settings.ftp, maxHr: settings.maxHr, weight: settings.weight }, plan: p ? { sessions, options } : null, rides, comments, chat }) });
+      notes: settings.coachAbout || "", athlete: { ftp: settings.ftp, maxHr: settings.maxHr, weight: settings.weight }, plan: p ? { ...coachPlanInfo(p), sessions, options } : null, rides, comments, chat }) });
     const j = await r.json().catch(() => ({}));
     if(!r.ok) throw new Error(j.error || "greška " + r.status);
     saveChat(c => { const x = c.find(y => y.at === at); if(x){ delete x.pending; x.a = j.answer; x.changes = j.changes || []; x.usd = j.usage?.usd; } });
@@ -2557,20 +2698,21 @@ function applyChanges(at){
 }
 function renderCoachThread(){
   const el = $("#coach-thread"); if(!el) return;
-  const items = coachChat().slice(-5).reverse();
+  const items = coachChat().slice(-5).reverse(), month = coachMonthUsd(); $("#coach-month").textContent = month ? `${tr("Trener ovaj mjesec")}: ≈ $${month.toFixed(2)}` : "";
   el.innerHTML = items.map(x => `<div class="item" data-at="${x.at}"><div>
       <p data-notr style="white-space:pre-line;margin:0"><b style="color:var(--text)">${tr("Ti")}:</b> ${esc(x.q)}</p>
-      ${x.pending ? `<p>${tr("Trener piše odgovor…")}</p>` : x.error ? `<p style="color:var(--z5)">${tr("Odgovor nije uspio")}: ${esc(x.error)}</p>`
+      ${coachWaiting(x) ? `<p>${tr("Trener piše odgovor…")}</p>` : !x.a ? `<p style="color:var(--z5)">${tr("Odgovor nije uspio")}: ${esc(coachError(x))}</p>`
         : `<p data-notr style="white-space:pre-line;color:var(--text);margin:6px 0 0"><b>${tr("Trener")}:</b> ${esc(x.a)}</p>${usdTag(x.usd)}`}
       ${x.changes?.length ? `<p style="margin-top:8px">${tr("Prijedlog promjene plana")}:</p><ul style="margin:4px 0 0;padding-left:18px;color:var(--muted);font-size:14px">${x.changes.map(c => `<li>${changeText(c)}</li>`).join("")}</ul>` : ""}
-    </div>${x.changes?.length ? `<div class="acts">${x.applied ? `<span class="note">${tr("Primijenjeno")} ✓</span>` : `<button class="btn small primary" data-apply>${tr("Primijeni")}</button>`}</div>` : ""}</div>`).join("");
+    </div>${x.changes?.length ? `<div class="acts">${x.applied ? `<span class="note">${tr("Primijenjeno")} ✓</span>` : `<button class="btn small primary" data-apply>${tr("Primijeni")}</button>`}</div>` : !x.a && !coachWaiting(x) && coachServer ? `<div class="acts"><button class="btn small" data-again>${tr("Pokušaj ponovno")}</button></div>` : ""}</div>`).join("");
+  el.querySelectorAll("[data-again]").forEach(b => b.onclick = () => { const at = +b.closest("[data-at]").dataset.at, x = coachChat().find(y => y.at === at);
+    if(x) coachQuestion(x.q, at).catch(() => {}); });
   el.querySelectorAll("[data-apply]").forEach(b => b.onclick = () => applyChanges(+b.closest("[data-at]").dataset.at));
 }
 function renderRepCoach(r){
   const box = $("#rep-coach"); if(!box) return; box.dataset.ride = r.id;
   const n = coachNotes()["ride:" + r.id];
-  box.innerHTML = n ? `<div class="rep"><h3>Trener</h3>${coachNoteHtml(n)}</div>`
-    : coachServer ? `<div class="dlg-acts" style="justify-content:flex-start;margin:4px 0 0"><button class="btn small" id="rep-coach-go">Komentar trenera</button></div>` : "";
+  box.innerHTML = (n ? `<div class="rep"><h3>Trener</h3>${coachNoteHtml(n)}</div>` : "") + (coachServer && !n?.text && !coachWaiting(n) ? `<div class="dlg-acts" style="justify-content:flex-start;margin:4px 0 0"><button class="btn small" id="rep-coach-go">Komentar trenera</button></div>` : "");
   $("#rep-coach-go")?.addEventListener("click", () => coachRide(r).catch(e => toast(e.message)));
 }
 async function renderCoachViews(){
@@ -2588,6 +2730,7 @@ $("#coach-mode").onchange = e => { settings.coachMode = e.target.value; store.se
 $("#coach-about").addEventListener("change", e => { settings.coachAbout = e.target.value.trim(); store.set("settings", settings); });
 
 /* ============ training plan ============
+   Two plans are built in and any number can be made in the app (own plans, below); one of them runs at a time.
    "Održivi 14 tjedana", adapted: the Tuesday threshold and Thursday VO2max sessions last 30 minutes at most
    and get harder through density instead of length; the Sunday Zone 2 ride grows from 50 min to 3 h.
    Weeks 4, 8 and 12 are deload weeks, week 14 ends with a ramp test. */
@@ -2617,16 +2760,23 @@ const PLAN_WO = Object.fromEntries([
   ["v13", "VO2 Max Light", "6 × (1 min na 110%, 1 min lagano). Lakše, pred završni test.", [PWU(360), ...reps(6, PS(60, 1.1), PS(60, .5)), PCD(240)]],
   ["rec", "Aktivni oporavak", "20 minuta laganog okretanja na 52% FTP-a.", [PS(1200, .52)]],
   ["op", "Openers", "Lagano, s dva kratka buđenja od 1 minute na FTP-u.", [PS(600, .5, .7), PS(60, 1), PS(120, .5), PS(60, 1), PCD(660)]],
-  ...[50, 60, 65, 75, 80, 95, 110, 125, 140, 155, 170, 180].map(m => [`z${m}`, `Zona 2 · ${m >= 120 ? (m / 60).toFixed(m % 60 ? 1 : 0).replace(".", ",") + " h" : m + " min"}`,
-    "Mirna vožnja u zoni 2 (65% FTP-a). Razgovorni tempo, kadenca 85–95.", [PS(600, .5, .65), PS(m * 60 - 900, .65), PCD(300)]]),
 ].map(([k, name, desc, segs]) => ["p-" + k, { id: "p-" + k, cat: "plan", name, desc, segs }]));
+/* a steady zone 2 ride of any length from 20 minutes up; the minutes are in its id (p-z45) */
+const hm = (m, from = 120) => m < from ? m + " min" : Math.floor(m / 60) + " h" + (m % 60 ? ` ${m % 60} min` : "");
+const Z2_MIN = 20, Z2_MAX = 600;
+function zone2(min){
+  const m = clamp(Math.round(min), Z2_MIN, Z2_MAX);
+  return { id: "p-z" + m, cat: "plan", name: "Zona 2 · " + hm(m), desc: "Mirna vožnja u zoni 2 (65% FTP-a). Razgovorni tempo, kadenca 85–95.", segs: [PS(600, .5, .65), PS(m * 60 - 900, .65), PCD(300)] };
+}
+for(const m of [50, 60, 65, 75, 80, 95, 110, 125, 140, 155, 170, 180]) PLAN_WO["p-z" + m] = zone2(m);
 PLAN_WO["b-ramp"] = BUILTIN.find(w => w.id === "b-ramp");
 const PLAN = { id: "odrzivi14", name: "Održivi 14 tjedana", weeks: [
   ["t1", "v1", "z50"], ["t2", "v2", "z65"], ["t3", "v3", "z80"], ["rec", "op", "z50"],
   ["t5", "v5", "z95"], ["t6", "v6", "z110"], ["t7", "v7", "z125"], ["rec", "op", "z60"],
   ["t9", "v9", "z140"], ["t10", "v10", "z155"], ["t11", "v11", "z170"], ["rec", "op", "z75"],
   ["t13", "v13", "z180"], ["rec", "op", "b-ramp"]], deload: [4, 8, 12, 14] };
-const PLAN_DAYS = [["tue", 1, "Uto"], ["thu", 3, "Čet"], ["sun", 6, "Ned"]];
+const DAYS = ["Pon", "Uto", "Sri", "Čet", "Pet", "Sub", "Ned"], dow = d => (d.getDay() + 6) % 7;   // Monday first
+const PLAN_DAYS = [["tue", 1], ["thu", 3], ["sun", 6]];
 /* Swims, the brick run and the easy run sit around the rides; they are done outside Pedala and tick off by
    themselves when a matching activity reaches intervals.icu. Swims start with simple drills; the Friday run
    grows from 1 to 6 km over the 14 weeks (10 km is a later goal), easier in the deload weeks. */
@@ -2647,139 +2797,235 @@ function extraWorkout(kind, wi){
   }
   if(kind === "swimEasy"){
     const main = deload ? ui("4 × 50 m", "4 × 50 m") : wi < 4 ? ui("4 × 100 m (ili 8 × 50 m)", "4 × 100 m (or 8 × 50 m)") : wi < 8 ? "5 × 100 m" : ui("3 × 200 m s 45 s odmora", "3 × 200 m with 45 s rest");
-    return { id: `x-swimeasy-${wi + 1}`, sport: "swim", optional: true, min: SWIM_EASY_MIN[wi], name: ui("Plivanje · lagano (neobavezno)", "Swim · easy (optional)"),
+    return { id: `x-swimeasy-${wi + 1}`, sport: "swim", optional: true, min: SWIM_EASY_MIN[wi], short: ui("Plivanje · lagano", "Swim · easy"), name: ui("Plivanje · lagano (neobavezno)", "Swim · easy (optional)"),
       desc: ui(`Upliv 200 m. Glavni dio: ${main} mirno, 30 s odmora, zatim plivaj u komadu koliko ide opušteno. Na kraju 4 × 25 m klizanje na prsima. Cilj je ravnomjeran ritam i disanje, ne brzina.`,
         `Warm up 200 m. Main set: ${main} easy, 30 s rest, then swim continuously for as long as it stays relaxed. Finish with 4 × 25 m glide on your front. The aim is an even rhythm and breathing, not speed.`) };
   }
-  if(kind === "brick") return { id: `x-brick-${wi + 1}`, sport: "run", min: BRICK_MIN[wi], name: ui(`Brick · ${BRICK_MIN[wi]} min trčanja`, `Brick · ${BRICK_MIN[wi]} min run`),
+  if(kind === "brick") return { id: `x-brick-${wi + 1}`, sport: "run", min: BRICK_MIN[wi], short: "Brick", name: ui(`Brick · ${BRICK_MIN[wi]} min trčanja`, `Brick · ${BRICK_MIN[wi]} min run`),
     desc: ui("Odmah nakon vožnje: tenisice i lagano trčanje. Cilj je naviknuti noge na prijelaz s bicikla, ne tempo. Prve minute noge su teške, to je normalno.",
       "Straight after the ride: running shoes on and an easy run. The aim is to get your legs used to switching from the bike, not pace. Heavy legs for the first minutes are normal.") };
-  if(wi === 13) return { id: "x-run5k", sport: "run", km: 5, min: 40, name: ui("Test · 5 km trčanja", "Test · 5 km run"),
+  if(wi === 13) return { id: "x-run5k", sport: "run", km: 5, min: 40, short: ui("Test trčanja", "Run test"), name: ui("Test · 5 km trčanja", "Test · 5 km run"),
     desc: ui("10 min lagano s par kratkih ubrzanja, zatim 5 km najbrže što možeš ravnomjerno održati: prvi kilometar suzdržano, zadnji najjači. Ne idi do boli; ako nešto počne boljeti, uspori ili stani. Na kraju 10 min hodanja i laganog trčanja. Vrijeme i prosječni puls su polazna točka za idući blok.",
       "10 min easy with a few short strides, then 5 km as fast as you can hold evenly: hold back on the first kilometre, finish strongest. Don't push through pain; if something starts to hurt, slow down or stop. Finish with 10 min of walking and easy running. Your time and average heart rate are the starting point for the next block.") };
   const k = RUN_KM[wi];
-  return { id: `x-run-${wi + 1}`, sport: "run", km: k, min: Math.round(k * 8), name: ui(`Trčanje · ${km1(k)} km lagano`, `Run · ${k} km easy`),
+  return { id: `x-run-${wi + 1}`, sport: "run", km: k, min: Math.round(k * 8), short: "", name: ui(`Trčanje · ${km1(k)} km lagano`, `Run · ${k} km easy`),
     desc: ui("Jako lagano, tempom na kojem možeš pričati (puls u zoni 2). Ako puls naraste, hodaj minutu pa nastavi; kombinacija trčanja i hodanja je u redu. Ako nešto boli i sutradan (koljeno, potkoljenica, Ahilova tetiva), idući tjedan ne povećavaj.",
       "Very easy, at a pace you can talk at (heart rate in zone 2). If your heart rate climbs, walk for a minute and carry on; mixing running and walking is fine. If something still hurts the next day (knee, shin, Achilles), don't increase next week.") };
 }
-const PLAN_EXTRA = [["mon", 0, "Pon", "swimTech"], ["tue2", 1.5, "Uto", "brick"], ["wed", 2, "Sri", "swimEasy"], ["fri", 4, "Pet", "run"]];
+const PLAN_EXTRA = [["mon", 0, "swimTech"], ["tue2", 1.5, "brick"], ["wed", 2, "swimEasy"], ["fri", 4, "run"]];
 
 const plan = () => store.get("plan", null);
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 const fromYmd = t => { const [y, m, d] = t.split("-").map(Number); return new Date(y, m - 1, d); };
 const plusDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const shortDay = d => d.toLocaleDateString(LOC, { weekday: "short", day: "numeric", month: "numeric" });
-function nextMonday(){ const d = new Date(); d.setHours(0, 0, 0, 0); return plusDays(d, ((8 - d.getDay()) % 7) || 7); }
-/* every session of the running plan with its date and state, in order; rides have w.segs, swims and runs w.sport */
-function planSessions(p = plan()){
-  if(!p) return [];
-  const start = fromYmd(p.start), today = ymd(new Date()), out = [];
-  const add = (i, day, off, label, orig) => {
-    const date = plusDays(start, i * 7 + Math.floor(off)), id = `w${i + 1}-${day}`, d = ymd(date);
-    const sw = p.swap?.[id] && findWorkout(p.swap[id]), w = sw || orig;   // swapped for another workout (by the coach or by hand)
-    out.push({ id, week: i + 1, day, label, date, d, w, off, swapped: !!sw, optional: !!w.optional, done: !!p.done?.[id], skipped: !!p.skipped?.[id], today: d === today, past: d < today });
-  };
-  if(isStrengthPlan(p)){
-    for(let i = 0; i < STRENGTH.weeks; i++) STRENGTH.days.forEach(([day, off, label, k]) => add(i, day, off, label, strengthWorkout(k, i)));
-    return out.sort((a, b) => a.week - b.week || a.off - b.off);
+const nextMonday = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return plusDays(d, (7 - dow(d)) % 7); };   // today, when it is a Monday
+/* Own plans, made in the app, are in store "plans" (shared between devices):
+     { <id>: { id, name, at, weeks: [{ easy?, items: [item] }] } }; a deleted one stays as { id, gone, at }
+   An item done in Pedala is { u, d, w: workout id, name, min, opt? } (name and min in case that workout is removed),
+   one done elsewhere { u, d, sport, min, km?, name?, desc?, opt? }. d is the day, 0 = Monday; u names the session for
+   good, so progress stays with it when weeks are added or moved; r is shared by a session repeated in later weeks.
+   The running plan (store "plan") refers to its plan by id and keeps what happened, by session:
+     { id, run, start, done: { <session>: ride id | "icu:<id>" | "app:<time>" | true }, skipped, swap, mark, times, remind } */
+const runOf = p => p.run || `${p.id}-${p.start}`;          // names this run for good (sync, calendar): also when the start is moved or a built-in plan goes on as an own copy
+const ownPlans = () => store.get("plans", {});
+const ownPlan = id => { const q = ownPlans()[id]; return q?.weeks && !q.gone ? q : null; };
+const SPORTS = { run: ["Trčanje", "Run"], swim: ["Plivanje", "Swim"], ride: ["Vožnja vani", "Outdoor ride"], strength: ["Snaga", "Strength"], other: ["Trening", "Workout"] };
+function itemWorkout(it){
+  const optional = !!it.opt;
+  if(!it.w) return { id: "x-" + it.u, sport: it.sport, min: it.min, km: it.km, optional, own: !!it.name, desc: it.desc || "",
+    name: it.name || ui(...(SPORTS[it.sport] || SPORTS.other)) + (it.km ? ` · ${km1(it.km)} km` : "") };
+  const w = findWorkout(it.w);
+  return w ? { ...w, optional } : { id: it.w, name: it.name, own: true, min: it.min, optional, gone: true, desc: ui("Ovaj je trening uklonjen iz popisa treninga. Uredi plan i odaberi drugi.", "This workout was removed from the workouts list. Edit the plan and pick another one.") };
+}
+/* what a plan is made of: name, number of weeks, the easier ones, and the sessions of week i as [id, day (a fraction puts them in order within the day), workout] */
+function planInfo(p){
+  if(p?.id === STRENGTH.id) return { name: ui("Snaga kod kuće · 12 tjedana", "Strength at home · 12 weeks"), weeks: STRENGTH.weeks, easy: STRENGTH.deload,
+    sessions: i => STRENGTH.days.map(([day, off, k]) => [`w${i + 1}-${day}`, off, strengthWorkout(k, i)]) };
+  if(p?.id === PLAN.id){
+    const from = p.extraFrom || "";      // swims and runs were added to a plan that was already running: not missed before that day
+    return { name: PLAN.name, weeks: PLAN.weeks.length, easy: PLAN.deload, test: PLAN.weeks.length, sessions: i => [
+      ...PLAN_DAYS.map(([day, off], j) => [`w${i + 1}-${day}`, off, findWorkout((PLAN.weeks[i][j].startsWith("b-") ? "" : "p-") + PLAN.weeks[i][j])]),
+      ...(p.extra === false ? [] : PLAN_EXTRA).filter(([, off]) => ymd(plusDays(fromYmd(p.start), i * 7 + Math.floor(off))) >= from).map(([day, off, kind]) => [`w${i + 1}-${day}`, off, extraWorkout(kind, i)])] };
   }
-  PLAN.weeks.forEach((wk, i) => {
-    PLAN_DAYS.forEach(([day, off, label], j) => add(i, day, off, label, PLAN_WO[wk[j].startsWith("b-") ? wk[j] : "p-" + wk[j]]));
-    if(p.extra !== false) PLAN_EXTRA.forEach(([day, off, label, kind]) => { if(!p.extraFrom || ymd(plusDays(start, i * 7 + Math.floor(off))) >= p.extraFrom) add(i, day, off, label, extraWorkout(kind, i)); });
-  });
+  const q = p && ownPlan(p.id);
+  return q ? { own: q, name: q.name, weeks: q.weeks.length, easy: q.weeks.flatMap((w, i) => w.easy ? [i + 1] : []), sessions: i => q.weeks[i].items.map((it, j) => [it.u, it.d + j / 100, itemWorkout(it)]) } : null;
+}
+/* every session of the running plan with its date and state, in order; rides have w.segs, everything else w.sport */
+function planSessions(p = plan()){
+  const info = planInfo(p), out = []; if(!info) return out;
+  const start = fromYmd(p.start), today = ymd(new Date());
+  for(let i = 0; i < info.weeks; i++) for(const [id, off, orig] of info.sessions(i)){
+    const date = plusDays(start, i * 7 + Math.floor(off)), d = ymd(date), sw = p.swap?.[id] && findWorkout(p.swap[id]);   // swapped for another workout (by the coach or by hand)
+    out.push({ id, week: i + 1, label: DAYS[dow(date)], date, d, w: sw || orig, off, swapped: !!sw, optional: !!orig.optional, done: !!p.done?.[id], skipped: !!p.skipped?.[id], today: d === today, past: d < today });
+  }
   return out.sort((a, b) => a.week - b.week || a.off - b.off);
 }
 const isRide = x => !!x.w.segs;
-function planUpdate(fn){ const p = plan(); if(!p) return; fn(p); store.set("plan", p); renderPlan(); }
-/* a saved ride of a plan workout ticks off the nearest open session with that workout (±4 days) */
+const planWeek = (p, weeks) => clamp(Math.floor(Math.round((dayStart(Date.now()) - fromYmd(p.start)) / DAY) / 7), 0, weeks - 1);   // 0 = the first; days are rounded because of summer time
+/* the strength circuits at the level the running plan is at (its next guided session), otherwise the first one */
+function strengthLevel(ss = planSessions()){ const g = ss.filter(x => x.w.steps), x = g.find(y => !y.past) || g.at(-1); return x ? +x.w.id.split("-")[2] - 1 : 0; }
+/* every session that changes (done, skipped, swapped) gets a time stamp, so that sync knows which device has the last word on it */
+function planUpdate(fn){
+  const p = plan(), old = plan(); if(!p) return;
+  fn(p);
+  const F = ["done", "skipped", "swap"], state = (q, id) => JSON.stringify(F.map(f => q[f]?.[id] ?? null));
+  for(const id of new Set([old, p].flatMap(q => F.flatMap(f => Object.keys(q[f] || {}))))) if(state(old, id) !== state(p, id)) p.mark = { ...p.mark, [id]: Date.now() };
+  store.set("plan", p); renderPlan();
+}
+/* a saved ride of a plan workout ticks off the nearest open session with that workout (±4 days); any ride does for a planned outdoor ride that day */
 function planMarkRide(r){
-  if(!r.workoutId || !plan() || r.m.duration < 600) return null;
-  const t = r.start, open = planSessions().filter(x => x.w?.id === r.workoutId && !x.done && Math.abs(x.date - t) < 4.5 * 864e5);
-  const s = open.sort((a, b) => Math.abs(a.date - t) - Math.abs(b.date - t))[0];
+  if(!plan() || r.m.duration < 600) return null;
+  const t = r.start, open = planSessions().filter(x => !x.done), near = x => Math.abs(x.date - t);
+  const s = open.filter(x => isRide(x) && x.w.id === r.workoutId && near(x) < 4.5 * 864e5).sort((a, b) => near(a) - near(b))[0] || open.find(x => x.w.sport === "ride" && x.d === ymd(new Date(t)));
   if(s) planUpdate(p => { p.done = { ...p.done, [s.id]: r.id }; if(p.skipped) delete p.skipped[s.id]; });
   return s || null;
 }
-const woMin = w => w.segs ? Math.round(totalDur(w) / 60) : w.min;
+const woMin = w => w.segs ? Math.round(totalDur(w) / 60) : w.min || 0;
 function rideSession(s){ setWorkout(s.w); $("#dlg-sess").open && $("#dlg-sess").close(); }
+/* one word for what a session is */
+const kindOf = w => w.sport ? { swim: "plivanje", run: /^x-brick/.test(w.id) ? "brick" : "trčanje", ride: "vožnja vani", strength: "snaga" }[w.sport] || "ostalo"
+  : /^p-t\d/.test(w.id) ? "prag" : /^p-v\d/.test(w.id) ? "VO2max" : /^p-z\d/.test(w.id) ? (woMin(w) >= 90 ? "duga vožnja" : "zona 2") : /^p-(rec|op)$/.test(w.id) ? "lagano" : w.test ? "test" : "vožnja";
+const nWeeks = n => ui(`${n} ${plural(n, "tjedan", "tjedna", "tjedana")}`, `${n} ${n === 1 ? "week" : "weeks"}`), nSessions = n => ui(`${n} ${plural(n, "trening", "treninga", "treninga")}`, `${n} ${n === 1 ? "session" : "sessions"}`);
+/* the plans are built from Monday to Sunday */
+const startOk = v => fromYmd(v).getDay() === 1 || confirm(tr("Plan je složen od ponedjeljka. Ipak krenuti od " + shortDay(fromYmd(v)) + "?"));
 
-function renderPlan(){
-  const box = $("#plan-body"), p = plan();
-  if(!p){
-    const tw = PLAN.weeks.map(w => w.map(k => PLAN_WO[k.startsWith("b-") ? k : "p-" + k]));
-    const sw = [0, 4, 8].map(i => strengthWorkout("A", i));
-    box.innerHTML = `<div class="plan-card"><h3>${ui("Snaga kod kuće · 12 tjedana", "Strength at home · 12 weeks")}</h3>
-      <p>${ui("Tri kružna treninga tjedno s vlastitom težinom (ponedjeljak noge i stražnjica, srijeda gornji dio i trup, petak cijelo tijelo). Treba samo prostirka i stolica. Rad raste od 30 s s 30 s odmora do 45 s s 15 s odmora, a tjedni 4, 8 i 12 su lakši. Aplikacija vodi svaki trening: odbrojava, najavljuje vježbe i otkvači ga u planu.",
-        "Three bodyweight circuits a week (Monday legs and glutes, Wednesday upper body and core, Friday full body). All you need is a mat and a chair. Work grows from 30 s with 30 s rest to 45 s with 15 s rest, and weeks 4, 8 and 12 are easier. The app guides every session: it counts down, announces the exercises and ticks it off in the plan.")}</p>
-      <p>${ui("Trajanje", "Length")}: ${sw.map(w => w.min).join(" → ")} min</p>
-      <div class="row"><label>Početak (ponedjeljak) <input type="date" id="plan-start-s" value="${ymd(nextMonday())}"></label><button class="btn primary" id="plan-go-s">Pokreni plan</button></div></div>
-      <div class="plan-card"><h3>${PLAN.name}</h3>
+let planView = null;                       // "list": all plans, also while one is running
+function startPlan(id, v){
+  const old = plan(); if(!v || !startOk(v)) return;
+  if(old && !confirm(tr("Završiti trenutni plan i pokrenuti ovaj? Vožnje ostaju u Povijesti."))) return;
+  store.set("plan", { id, run: Date.now().toString(36), start: v, done: {}, skipped: {}, times: old?.times || { wk: "18:00", sun: "09:00" }, remind: old?.remind || 120, ...(id === PLAN.id ? { extra: true, extraFrom: v } : {}) });
+  planView = null; renderPlan(); $("#view-plan .scroll").scrollTop = 0;
+}
+/* a plan whose editing was interrupted; there is one at a time */
+const planDraft = () => { const x = store.get("planDraft", null); return x?.q?.weeks ? x : null; };
+const dropDraft = () => { if(planDraft() && !confirm(tr("Odbaciti nespremljene promjene plana?"))) return false; store.set("planDraft", null); return true; };
+function draftCard(){
+  const x = planDraft(); if(!x) return "";
+  return `<div class="plan-card"><h3>${ui("Nedovršeno", "Unfinished")}: <span data-notr>${esc(x.q.name || ui("novi plan", "new plan"))}</span></h3><p>${ui("Promjene plana još nisu spremljene.", "Changes to the plan are not saved yet.")}</p>
+    <div class="row"><button class="btn primary" id="draft-go">Nastavi uređivanje</button><button class="btn small danger" id="draft-drop">Odbaci</button></div></div>`;
+}
+function wireDraft(){
+  if(!$("#draft-go")) return;
+  $("#draft-go").onclick = () => { const x = planDraft(); if(x) openPlanEditor(x.q, { ...x, dirty: true }); };
+  $("#draft-drop").onclick = () => { if(dropDraft()) renderPlan(); };
+}
+/* all plans: the rider's own, a new one, and the two built in */
+function renderPlanList(box, p){
+  const own = Object.values(ownPlans()).filter(q => ownPlan(q.id)).sort((a, b) => b.at - a.at);
+  const go = (id, more = "") => `<div class="row">${p?.id === id ? `<b>${tr("Trenutni plan")} ✓</b>` : `<label>Početak (ponedjeljak) <input type="date" value="${ymd(nextMonday())}"></label><button class="btn primary" data-go="${esc(id)}">Pokreni plan</button>`}${more}</div>`;
+  const rides = planInfo({ id: PLAN.id, extra: false }), tw = PLAN.weeks.map((w, i) => rides.sessions(i).map(s => s[2])), sw = [0, 4, 8].map(i => strengthWorkout("A", i));
+  box.innerHTML = `${p ? `<div class="dlg-acts" style="justify-content:flex-start;margin-bottom:14px"><button class="btn small" id="plan-back">← ${tr("Natrag na trenutni plan")}</button></div>` : ""}
+    ${draftCard()}
+    ${own.length ? `<h2 class="section-title" style="margin-top:0">Moji planovi</h2>` : ""}
+    ${own.map(q => `<div class="plan-card" data-own="${esc(q.id)}"><h3 data-notr>${esc(q.name)}</h3><p>${planSummary(q)}</p>${weekBars(q.weeks)}
+      ${go(q.id, `<button class="btn small" data-edit>Uredi</button><button class="btn small" data-dup>Kopiraj plan</button>${p?.id === q.id ? "" : '<button class="btn small danger" data-del>Obriši</button>'}`)}</div>`).join("")}
+    <div class="plan-card"><h3>Napravi svoj plan</h3>
+      <p>${ui("Složi tjedne kako tebi odgovara: vožnje u Pedali (s popisa treninga, tvoje .zwo datoteke ili zona 2 koliko želiš dugo), vođenu snagu, trčanje, plivanje i sve ostalo. Kreni od praznog plana ili od kopije gotovog.",
+        "Put the weeks together your way: rides in Pedala (from the workouts list, your own .zwo files, or zone 2 for as long as you like), guided strength, runs, swims and anything else. Start from an empty plan or from a copy of a ready-made one.")}</p>
+      <div class="row"><button class="btn primary" id="plan-new">Prazan plan</button><button class="btn" data-copy="${PLAN.id}">${ui("Kopija: ", "Copy: ")}${tr(PLAN.name)}</button><button class="btn" data-copy="${STRENGTH.id}">${ui("Kopija: Snaga kod kuće", "Copy: Strength at home")}</button></div></div>
+    <h2 class="section-title">Gotovi planovi</h2>
+    <div class="plan-card"><h3>${PLAN.name}</h3>
       <p>${ui("Utorkom prag (threshold), četvrtkom VO2max, oba do 30 minuta: teže postaju gušćim intervalima, ne dužim treningom. Nedjeljom vožnja u zoni 2 raste od 50 minuta do 3 sata. Tjedni 4, 8 i 12 su lakši, a 14. završava ramp testom.",
         "Threshold on Tuesdays, VO2max on Thursdays, both 30 minutes at most: they get harder through denser intervals, not longer sessions. The Sunday Zone 2 ride grows from 50 minutes to 3 hours. Weeks 4, 8 and 12 are easier, and week 14 ends with a ramp test.")}</p>
       <p>${ui("Uz to plivanje ponedjeljkom (tehnika) i srijedom (lagano, neobavezno), kratko brick trčanje utorkom nakon vožnje i lagano trčanje petkom od 1 do 6 km. Zadnji tjedan su testovi: 400 m plivanja, 5 km trčanja i ramp test, kao polazna točka za idući blok. Plivanje i trčanje radiš izvan Pedale, a otkvače se sami kad stignu na intervals.icu.",
         "Plus swims on Monday (technique) and Wednesday (easy, optional), a short brick run after Tuesday's ride and an easy run on Friday that grows from 1 to 6 km. The last week is tests: a 400 m swim, a 5 km run and the ramp test, as the starting point for the next block. Swims and runs happen outside Pedala and tick off by themselves when they reach intervals.icu.")}</p>
       <p>${ui("Najduži trening preko tjedna", "Longest weekday session")}: ${Math.max(...tw.flatMap(w => w.slice(0, 2)).map(woMin))} min · ${ui("najduža nedjelja", "longest Sunday")}: ${Math.max(...tw.map(w => woMin(w[2])))} min · ${ui("ukupno", "total")} ${tw.length * 3} ${ui("vožnji", "rides")}.</p>
-      <div class="row"><label>Početak (ponedjeljak) <input type="date" id="plan-start" value="${ymd(nextMonday())}"></label><button class="btn primary" id="plan-go">Pokreni plan</button></div></div>`;
-    $("#plan-go-s").onclick = () => { const v = $("#plan-start-s").value; if(!v) return;
-      const d = fromYmd(v); if(d.getDay() !== 1 && !confirm(tr("Plan je složen od ponedjeljka. Ipak krenuti od " + shortDay(d) + "?"))) return;
-      store.set("plan", { id: STRENGTH.id, start: v, done: {}, skipped: {}, times: { wk: "18:00", sun: "09:00" }, remind: 120 }); renderPlan(); };
-    $("#plan-go").onclick = () => { const v = $("#plan-start").value; if(!v) return;
-      const d = fromYmd(v); if(d.getDay() !== 1 && !confirm(tr("Plan je složen od ponedjeljka. Ipak krenuti od " + shortDay(d) + "?"))) return;
-      store.set("plan", { id: PLAN.id, start: v, done: {}, skipped: {}, extra: true, extraFrom: v, times: { wk: "18:00", sun: "09:00" }, remind: 120 }); renderPlan(); };
-    return;
+      ${go(PLAN.id)}</div>
+    <div class="plan-card"><h3>${ui("Snaga kod kuće · 12 tjedana", "Strength at home · 12 weeks")}</h3>
+      <p>${ui("Tri kružna treninga tjedno s vlastitom težinom (ponedjeljak noge i stražnjica, srijeda gornji dio i trup, petak cijelo tijelo). Treba samo prostirka i stolica. Rad raste od 30 s s 30 s odmora do 45 s s 15 s odmora, a tjedni 4, 8 i 12 su lakši. Aplikacija vodi svaki trening: odbrojava, najavljuje vježbe i otkvači ga u planu.",
+        "Three bodyweight circuits a week (Monday legs and glutes, Wednesday upper body and core, Friday full body). All you need is a mat and a chair. Work grows from 30 s with 30 s rest to 45 s with 15 s rest, and weeks 4, 8 and 12 are easier. The app guides every session: it counts down, announces the exercises and ticks it off in the plan.")}</p>
+      <p>${ui("Trajanje", "Length")}: ${sw.map(w => w.min).join(" → ")} min</p>
+      ${go(STRENGTH.id)}</div>`;
+  $("#plan-back") && ($("#plan-back").onclick = () => { planView = null; renderPlan(); });
+  wireDraft();
+  const edit = (q, opt) => { if(dropDraft()) openPlanEditor(q, opt); };
+  $("#plan-new").onclick = () => edit(emptyPlan());
+  box.querySelectorAll("[data-copy]").forEach(b => b.onclick = () => edit(copyPlan({ id: b.dataset.copy, start: "2026-01-05", extra: true })));
+  box.querySelectorAll("[data-go]").forEach(b => b.onclick = () => startPlan(b.dataset.go, b.closest(".row").querySelector("input").value));
+  box.querySelectorAll("[data-own]").forEach(card => { const q = ownPlan(card.dataset.own);
+    card.querySelector("[data-edit]").onclick = () => p?.id === q.id ? editRunning() : edit(q);
+    card.querySelector("[data-dup]").onclick = () => edit(copyPlan({ id: q.id }));
+    card.querySelector("[data-del]")?.addEventListener("click", () => { if(confirm(ui(`Obrisati plan „${q.name}“?`, `Delete the plan “${q.name}”?`))){ store.set("plans", { ...ownPlans(), [q.id]: { id: q.id, gone: true, at: Date.now() } }); renderPlan(); } }); });
+}
+function renderPlan(){
+  const box = $("#plan-body"), p = plan(), info = planInfo(p);
+  if(!p || planView === "list") return renderPlanList(box, p);
+  if(!info){
+    box.innerHTML = `<div class="plan-card"><h3>${ui("Ovog plana više nema", "This plan is gone")}</h3><p>${ui("Obrisan je na drugom uređaju. Vožnje ostaju u Povijesti.", "It was deleted on another device. Your rides stay in History.")}</p><div class="row"><button class="btn primary" id="plan-other">Odaberi drugi plan</button></div></div>`;
+    $("#plan-other").onclick = () => { store.set("plan", null); renderPlan(); }; return;
   }
-  const ss = planSessions(p), done = ss.filter(x => x.done), missed = ss.filter(x => x.past && !x.done && !x.skipped && !x.optional);
+  const ss = planSessions(p), done = ss.filter(x => x.done), missed = ss.filter(x => x.past && !x.done && !x.skipped && !x.optional), own = !!info.own;
   const total = ss.filter(x => !x.optional || x.done).length;   // optional sessions count only when done
-  const strong = isStrengthPlan(p), NW = planWeeks(p), pname = strong ? ui("Snaga kod kuće · 12 tjedana", "Strength at home · 12 weeks") : PLAN.name;
-  const week = Math.min(NW, Math.max(1, Math.floor((new Date() - fromYmd(p.start)) / (7 * 864e5)) + 1));
-  const next = ss.find(x => !x.done && !x.skipped && !x.past), hours = done.filter(isRide).reduce((a, x) => a + totalDur(x.w), 0) / 3600;
-  const started = new Date() >= fromYmd(p.start), end = plusDays(fromYmd(p.start), NW * 7 - 1);
-  box.innerHTML = `<div class="plan-card"><h3>${pname}</h3>
-      <p>${started ? `Tjedan ${week} od ${NW}` : `Počinje ${shortDay(fromYmd(p.start))}`} · ${shortDay(fromYmd(p.start))} – ${shortDay(end)}</p>
-      <div class="pbar"><i style="width:${Math.round(done.length / total * 100)}%"></i></div>
-      <div class="pstats"><span><b>${done.length}</b>od ${total} odrađeno</span><span><b>${missed.length}</b>propušteno</span>${strong ? "" : `<span><b>${hours.toFixed(1).replace(".", ",")}</b>h vožnje</span>`}${done.length + missed.length ? `<span><b>${Math.round(done.length / (done.length + missed.length) * 100)}%</b>dosljednost</span>` : ""}</div></div>
-    ${next ? `<div class="plan-card"><p>${next.today ? "Danas" : shortDay(next.date)} · ${next.w.sport === "strength" ? "snaga" : next.w.sport === "swim" ? "plivanje" : next.day === "tue2" ? "brick" : next.w.sport === "run" ? "trčanje" : next.day === "sun" ? "duga vožnja" : next.day === "tue" ? "prag" : "VO2max"}</p>
-      <h3>${next.w.name}${/\d (min|h)$/.test(next.w.name) ? "" : ` · ${woMin(next.w)} min`}</h3><p>${next.w.desc}</p>
-      <div class="row">${isRide(next) ? `<button class="btn primary" id="plan-ride">Vozi sada</button>` : next.w.steps ? `<button class="btn primary" id="plan-go-next">Kreni</button>` : `<button class="btn primary" id="plan-done-next">Označi odrađeno</button>`}<button class="btn small" id="plan-next-more">Više</button></div></div>` : `<div class="plan-card"><h3>Plan je završen 🎉</h3><p>${strong ? ui("Bravo! Pitaj trenera kako dalje.", "Well done! Ask the coach what's next.") : "Odradi ramp test ako već nisi i postavi novi FTP."}</p></div>`}
+  const start = fromYmd(p.start), week = planWeek(p, info.weeks) + 1, started = Date.now() >= start, end = plusDays(start, info.weeks * 7 - 1);
+  const rides = ss.some(isRide), next = ss.find(x => !x.done && !x.skipped && !x.past), hours = done.filter(x => !rides || isRide(x)).reduce((a, x) => a + woMin(x.w), 0) / 60;
+  const time = (id, label, v, on) => `<label${on ? "" : " hidden"}>${label} <input type="time" id="${id}" value="${v}"></label>`;
+  box.innerHTML = `<div class="plan-card"><h3${own ? " data-notr" : ""}>${esc(info.name)}</h3>
+      <p>${started ? `Tjedan ${week} od ${info.weeks} · ${shortDay(start)} – ${shortDay(end)}` : `Počinje ${shortDay(start)} · ${nWeeks(info.weeks)}`}</p>
+      <div class="pbar"><i style="width:${total ? Math.round(done.length / total * 100) : 0}%"></i></div>
+      <div class="pstats"><span><b>${done.length}</b>od ${total} odrađeno</span><span><b>${missed.length}</b>propušteno</span><span><b>${ui(hours.toFixed(1).replace(".", ","), hours.toFixed(1))}</b>${rides ? "h vožnje" : "h treninga"}</span>${done.length + missed.length ? `<span><b>${Math.round(done.length / (done.length + missed.length) * 100)}%</b>dosljednost</span>` : ""}</div>
+      <div class="row"><button class="btn small" id="plan-edit">Uredi plan</button><button class="btn small" id="plan-all">Svi planovi i novi plan</button></div></div>
+    ${draftCard()}
+    ${next ? `<div class="plan-card"><p>${next.today ? "Danas" : shortDay(next.date)} · ${kindOf(next.w)}</p>
+      <h3${next.w.own ? " data-notr" : ""}>${esc(next.w.name)}${/\d (min|h)$/.test(next.w.name) || !woMin(next.w) ? "" : ` · ${woMin(next.w)} min`}</h3>${next.w.desc ? `<p${next.w.segs ? "" : ' data-notr style="white-space:pre-line"'}>${esc(next.w.desc)}</p>` : ""}
+      <div class="row">${isRide(next) ? `<button class="btn primary" id="plan-ride">Vozi sada</button>` : next.w.steps ? `<button class="btn primary" id="plan-go-next">Kreni</button>` : `<button class="btn primary" id="plan-done-next">Označi odrađeno</button>`}<button class="btn small" id="plan-next-more">Više</button></div></div>`
+      : `<div class="plan-card"><h3>Plan je završen 🎉</h3><p>${p.id === PLAN.id ? "Odradi ramp test ako već nisi i postavi novi FTP." : ui("Bravo! Složi idući plan ili pitaj trenera kako dalje.", "Well done! Put together your next plan or ask the coach what's next.")}</p></div>`}
     <div class="weeks" id="plan-weeks"></div>
     <div class="plan-card" style="margin-top:12px"><h3>Kalendar i podsjetnik</h3>
       <p>Preuzmi plan kao kalendar (.ics) i uvezi ga u Google Kalendar. Svaki trening dobiva podsjetnik prije početka.</p>
       <div class="row">
-        <label>${strong ? ui("Treninzi u", "Sessions at") : "Uto i Čet u"} <input type="time" id="plan-twk" value="${p.times?.wk || "18:00"}"></label>
-        <label${strong ? " hidden" : ""}>Nedjeljom u <input type="time" id="plan-tsun" value="${p.times?.sun || "09:00"}"></label>
+        ${time("plan-twk", "Preko tjedna u", p.times?.wk || "18:00", ss.some(x => dow(x.date) < 5))}
+        ${time("plan-tsun", "Vikendom u", p.times?.sun || "09:00", ss.some(x => dow(x.date) > 4))}
         <label>Podsjetnik <select id="plan-remind">${[[30, "30 min"], [60, "1 h"], [120, "2 h"], [240, "4 h"], [720, "12 h"]].map(([v, t]) => `<option value="${v}"${v === (p.remind || 120) ? " selected" : ""}>${t}</option>`).join("")}</select> prije</label>
       </div>
       <div class="row"><button class="btn" id="plan-ics">Preuzmi kalendar (.ics)</button></div>
-      <p style="margin-top:10px">Google Kalendar kod uvoza zanemaruje podsjetnike iz datoteke, pa ga postavi ovako: na računalu u Google Kalendaru napravi novi kalendar <b>Pedala</b>, u njegovim postavkama pod <b>Obavijesti o događajima</b> dodaj obavijest (npr. 2 sata prije), pa <b>Postavke → Uvoz i izvoz</b> uvezi datoteku u kalendar Pedala. Samsung Kalendar i Outlook čitaju podsjetnik iz same datoteke.</p></div>
-    <div class="plan-card"><div class="row" style="margin-top:0"><label class="check note" style="display:flex;margin-right:auto"${strong ? " hidden" : ""}><input type="checkbox" id="plan-extra"${p.extra !== false ? " checked" : ""}> Plivanje i trčanje u planu</label><button class="btn small" id="plan-ask">Pitaj trenera</button><button class="btn small" id="plan-restart">Promijeni početak</button><button class="btn small danger" id="plan-stop">Završi plan</button></div></div>`;
+      <p style="margin-top:10px">Google Kalendar kod uvoza zanemaruje podsjetnike iz datoteke, pa ga postavi ovako: na računalu u Google Kalendaru napravi novi kalendar <b>Pedala</b>, u njegovim postavkama pod <b>Obavijesti o događajima</b> dodaj obavijest (npr. 2 sata prije), pa <b>Postavke → Uvoz i izvoz</b> uvezi datoteku u kalendar Pedala. Samsung Kalendar i Outlook čitaju podsjetnik iz same datoteke.</p>
+      <p>${ui("Kad promijeniš plan, preuzmi datoteku ponovno: obriši stari kalendar Pedala i uvezi novi.", "After changing the plan, download the file again: delete the old Pedala calendar and import the new one.")}</p></div>
+    <div class="plan-card"><div class="row" style="margin-top:0">${p.id === PLAN.id ? `<label class="check note" style="display:flex;margin-right:auto"><input type="checkbox" id="plan-extra"${p.extra !== false ? " checked" : ""}> Plivanje i trčanje u planu</label>` : ""}<button class="btn small" id="plan-ask">Pitaj trenera</button><button class="btn small" id="plan-restart">Promijeni početak</button><button class="btn small danger" id="plan-stop">Završi plan</button></div>
+      <div class="row" id="plan-restart-row" hidden><label>Početak (ponedjeljak) <input type="date" id="plan-restart-d" value="${p.start}"></label><button class="btn small primary" id="plan-restart-go">Spremi</button></div></div>`;
   const weeks = $("#plan-weeks");
-  for(let i = 0; i < NW; i++){
-    const wk = ss.filter(x => x.week === i + 1), el = document.createElement("div");
+  for(let i = 0; i < info.weeks; i++){
+    const wk = ss.filter(x => x.week === i + 1), el = document.createElement("div"), from = plusDays(start, i * 7);
     el.className = "week" + (started && i + 1 === week ? " now" : "");
-    el.innerHTML = `<h4><span>Tjedan ${i + 1}${(strong ? STRENGTH.deload : PLAN.deload).includes(i + 1) ? (!strong && i === 13 ? " · test" : " · lakši") : ""}</span><small>${shortDay(wk[0].date)} – ${shortDay(wk.at(-1).date)}</small></h4><div class="sess"></div>`;
-    for(const x of wk){
-      const b = document.createElement("button"); b.type = "button";
-      b.className = [x.w.sport, x.done && "done", x.skipped && "skipped", !x.done && !x.skipped && !x.optional && x.past && "missed", x.optional && "opt", x.today && "today"].filter(Boolean).join(" ");
-      b.innerHTML = `<small>${tr(x.label)} ${shortDate(x.date)} ${x.done ? "✓" : x.skipped ? "–" : ""}</small><b></b><small>${woMin(x.w)} min</small>`;
-      b.querySelector("b").textContent = x.w.name; b.onclick = () => openSession(x);
-      el.querySelector(".sess").append(b);
-    }
+    el.innerHTML = `<h4><span>Tjedan ${i + 1}${info.test === i + 1 ? " · test" : info.easy.includes(i + 1) ? " · lakši" : ""}</span><small>${shortDay(from)} – ${shortDay(plusDays(from, 6))}</small></h4>${wk.length ? '<div class="sess"></div>' : '<p class="note" style="margin:0">Bez treninga</p>'}`;
+    for(const x of wk) el.querySelector(".sess").append(sessButton(x.w, `${tr(x.label)} ${shortDate(x.date)} ${x.done ? "✓" : x.skipped ? "–" : ""}`,
+      [x.optional && "opt", x.done && "done", x.skipped && "skipped", !x.done && !x.skipped && !x.optional && x.past && "missed", x.today && "today"], () => openSession(x)));
     weeks.append(el);
   }
   if(next){ $("#plan-ride") && ($("#plan-ride").onclick = () => rideSession(next)); $("#plan-done-next") && ($("#plan-done-next").onclick = () => planUpdate(q => { q.done = { ...q.done, [next.id]: true }; }));
     $("#plan-go-next") && ($("#plan-go-next").onclick = () => startStrength(next.w, next.id));
     $("#plan-next-more").onclick = () => openSession(next); }
-  $("#plan-extra").onchange = e => planUpdate(q => { q.extra = e.target.checked; if(q.extra) q.extraFrom = ymd(new Date()); });   // not missed for the weeks before
+  $("#plan-extra") && ($("#plan-extra").onchange = e => planUpdate(q => { q.extra = e.target.checked; if(q.extra) q.extraFrom = ymd(new Date()); }));   // not missed for the weeks before
   planIcuTick();
   const saveTimes = () => planUpdate(q => { q.times = { wk: $("#plan-twk").value || "18:00", sun: $("#plan-tsun").value || "09:00" }; q.remind = +$("#plan-remind").value; });
   ["#plan-twk", "#plan-tsun", "#plan-remind"].forEach(id => $(id).onchange = saveTimes);
   $("#plan-ics").onclick = () => downloadIcs();
   $("#plan-ask").onclick = () => { showView("progress"); setTimeout(() => { $("#coach-q")?.focus(); $("#coach-box")?.scrollIntoView({ block: "start" }); }, 50); };
-  $("#plan-restart").onclick = () => { const v = prompt(tr("Novi početak plana (GGGG-MM-DD, ponedjeljak):"), p.start); if(v && /^\d{4}-\d{2}-\d{2}$/.test(v)) planUpdate(q => { q.start = v; }); };
-  $("#plan-stop").onclick = () => { if(confirm(tr(strong ? "Završiti plan?" : "Završiti plan? Vožnje ostaju u Povijesti."))){ store.set("plan", null); renderPlan(); } };
+  $("#plan-all").onclick = () => { planView = "list"; renderPlan(); $("#view-plan .scroll").scrollTop = 0; };
+  $("#plan-edit").onclick = editRunning; wireDraft();
+  $("#plan-restart").onclick = () => { const r = $("#plan-restart-row"); r.hidden = !r.hidden; if(!r.hidden) $("#plan-restart-d").focus(); };
+  $("#plan-restart-go").onclick = () => { const v = $("#plan-restart-d").value; if(!v || v === p.start || !startOk(v)) return;
+    planUpdate(q => { q.run = runOf(q); const by = Math.round((fromYmd(v) - fromYmd(q.start)) / DAY); if(q.extraFrom) q.extraFrom = ymd(plusDays(fromYmd(q.extraFrom), by)); q.start = v; }); };
+  $("#plan-stop").onclick = () => { if(confirm(tr(rides ? "Završiti plan? Vožnje ostaju u Povijesti." : "Završiti plan?"))){ store.set("plan", null); renderPlan(); $("#view-plan .scroll").scrollTop = 0; } };
+}
+/* the running plan in the editor, as it is now: swapped sessions included; a built-in plan goes on as the rider's own copy */
+function editRunning(){
+  const p = plan(), info = planInfo(p), wi = planWeek(p, info.weeks); if(!dropDraft()) return;
+  if(!info.own){ if(confirm(tr("Ugrađeni plan se ne mijenja, nego dobivaš svoju kopiju i nastavljaš s njom. Početak i napredak ostaju. Nastaviti?"))) openPlanEditor(copyPlan(p, true), { adopt: p.id, wi }); return; }
+  const now = it => { const w = p.swap?.[it.u] && findWorkout(p.swap[it.u]); return w ? { u: it.u, r: it.r, d: it.d, ...fromList(w), opt: it.opt } : it; };
+  openPlanEditor({ ...info.own, weeks: info.own.weeks.map(w => ({ ...w, items: w.items.map(now) })) }, { wi });
+}
+/* a session as a small button: in the weeks of the running plan and in the editor */
+function sessButton(w, when, classes, onclick){
+  const b = document.createElement("button"); b.type = "button"; b.className = [w.sport, ...classes].filter(Boolean).join(" ");
+  b.innerHTML = `<small></small><b${w.own ? " data-notr" : ""}></b><small>${woMin(w)} min</small>`;
+  b.querySelector("small").textContent = when; b.querySelector("b").textContent = w.name; b.onclick = onclick;
+  return b;
 }
 function openSession(x){
-  $("#sess-title").textContent = x.w.name;
-  $("#sess-sub").textContent = `${shortDay(x.date)} · tjedan ${x.week} · ${woMin(x.w)} min${x.swapped ? " · zamjena" : ""}${x.done ? " · odrađeno" : x.skipped ? " · preskočeno" : ""}${x.w.segs ? " — " : "\n\n"}${x.w.desc}`;
+  const t = $("#sess-title"), sub = $("#sess-sub"), text = document.createElement("span"); x.w.own ? t.dataset.notr = "" : delete t.dataset.notr; t.textContent = x.w.name;
+  sub.textContent = `${shortDay(x.date)} · tjedan ${x.week} · ${woMin(x.w)} min${x.optional ? " · neobavezno" : ""}${x.swapped ? " · zamjena" : ""}${x.done ? " · odrađeno" : x.skipped ? " · preskočeno" : ""}`;
+  if(x.w.desc){ if(!x.w.segs || x.w.imported) text.dataset.notr = ""; text.textContent = x.w.desc; sub.append(x.w.segs ? "\n" : "\n\n", text); }
   const acts = $("#sess-acts"); acts.innerHTML = "";
   const add = (label, cls, fn) => { const b = document.createElement("button"); b.className = "btn " + cls; b.textContent = label; b.onclick = () => { fn(); $("#dlg-sess").close(); }; acts.append(b); };
   add("Zatvori", "", () => {});
@@ -2788,7 +3034,7 @@ function openSession(x){
   else { add("Preskoči", "", () => planUpdate(p => { p.skipped = { ...p.skipped, [x.id]: true }; })); add("Označi odrađeno", "", () => planUpdate(p => { p.done = { ...p.done, [x.id]: true }; })); }
   if(isRide(x)) add("Vozi", "primary", () => rideSession(x));
   else if(x.w.steps && !x.skipped) add("Kreni", "primary", () => startStrength(x.w, x.id));
-  if(!isRide(x) && !x.done && !x.skipped && x.date <= Date.now()) add("Potraži na intervals.icu", "primary", () => planIcuTick(true));
+  if(x.w.sport && !x.done && !x.skipped && x.date <= Date.now()) add("Potraži na intervals.icu", "primary", () => planIcuTick(true));
   $("#sess-prof").hidden = !isRide(x);
   $("#dlg-sess").showModal();
   if(isRide(x)) requestAnimationFrame(() => { const [g, W, H] = sizeCanvas($("#sess-prof")); g.clearRect(0, 0, W, H);
@@ -2823,7 +3069,7 @@ const COOLDOWN = [[["Istezanje prednje lože, lijeva noga", "Quad stretch, left 
   [["Istezanje stražnje lože, sjedeći", "Hamstring stretch, seated"], 40], [["Istezanje prsa uz okvir vrata", "Chest stretch in a doorway"], 30], [["Istezanje leđa: sjedni na pete, ruke naprijed", "Back stretch: sit on your heels, arms forward"], 40]];
 const CIRCUITS = { A: ["squat", "lunge", "bridge", "sideLunge", "wallSit", "calf"], B: ["pushup", "dips", "superman", "plank", "sidePlank", "deadBug"], C: ["squat", "pushup", "lunge", "climber", "tap", "bridge"] };
 const CIRCUIT_NAME = { A: ["noge i stražnjica", "legs and glutes"], B: ["gornji dio i trup", "upper body and core"], C: ["cijelo tijelo", "full body"] };
-const STRENGTH = { id: "snaga12", weeks: 12, deload: [4, 8, 12], days: [["mon", 0, "Pon", "A"], ["wed", 2, "Sri", "B"], ["fri", 4, "Pet", "C"]] };
+const STRENGTH = { id: "snaga12", weeks: 12, deload: [4, 8, 12], days: [["mon", 0, "A"], ["wed", 2, "B"], ["fri", 4, "C"]] };
 const ROUND_REST = 60;
 function strengthWorkout(k, wi){
   const ph = wi < 4 ? 0 : wi < 8 ? 1 : 2, [work, rest] = [[30, 30], [40, 20], [45, 15]][ph], rounds = [3, 3, 4][ph] - (STRENGTH.deload.includes(wi + 1) ? 1 : 0);
@@ -2840,13 +3086,11 @@ function strengthWorkout(k, wi){
     desc: ui(`${rounds} kruga: ${names.join(", ")}.\n${work} s vježbe, ${rest} s odmora, minuta odmora između krugova.\nZagrijavanje 4 min na početku i istezanje 3 min na kraju. Treba samo prostirka i stolica. Aplikacija vodi trening i najavljuje vježbe.`,
       `${rounds} rounds: ${names.join(", ")}.\n${work} s work, ${rest} s rest, a minute's rest between rounds.\nA 4-minute warm-up at the start and 3 minutes of stretching at the end. All you need is a mat and a chair. The app guides the session and announces each exercise.`) };
 }
-const isStrengthPlan = p => p?.id === STRENGTH.id;
-const planWeeks = p => isStrengthPlan(p) ? STRENGTH.weeks : PLAN.weeks.length;
 
 /* ---- guided player ---- */
-const WK = { steps: [], i: -1, left: 0, done: 0, total: 0, paused: false, timer: null, last: 0, sess: null, w: null };
+const WK = { steps: [], i: -1, left: 0, done: 0, real: 0, total: 0, paused: false, timer: null, last: 0, sess: null, w: null };   // done: how far along (skipped parts too), real: seconds actually worked
 function startStrength(w, sess = null){
-  Object.assign(WK, { steps: w.steps, i: -1, done: 0, total: w.steps.reduce((a, x) => a + x.s, 0), paused: false, sess, w, last: performance.now() });
+  Object.assign(WK, { steps: w.steps, i: -1, done: 0, real: 0, total: w.steps.reduce((a, x) => a + x.s, 0), paused: false, sess, w, last: performance.now() });
   $("#wk-title").textContent = w.name; $("#wk-pause").textContent = tr("Pauza");
   $("#dlg-sess").open && $("#dlg-sess").close();
   $("#dlg-strength").showModal(); wakeLock(); wkNext();
@@ -2873,7 +3117,7 @@ function wkNext(){
 function wkTick(){
   const now = performance.now(), dt = (now - WK.last) / 1000 * SIM_SPEED; WK.last = now;
   if(WK.paused || WK.i < 0) return;
-  WK.left -= dt;
+  WK.real += Math.min(dt, WK.left); WK.left -= dt;
   const s = Math.ceil(WK.left), st = WK.steps[WK.i];
   if(s <= 3 && s >= 1 && s < WK.beeped && st.kind !== "warm" && st.kind !== "cool"){ WK.beeped = s; if(settings.beep) beep(s === 1 ? 880 : 520, .08); }
   if(WK.left <= 0) wkNext(); else wkRender();
@@ -2883,27 +3127,26 @@ function wkRender(){
   const st = WK.steps[WK.i]; $("#wk-bar").style.width = Math.min(100, (WK.done + (st ? st.s - WK.left : 0)) / WK.total * 100) + "%";
 }
 function wkFinish(complete){
-  clearInterval(WK.timer); WK.timer = null;
-  const share = (WK.done + (WK.steps[WK.i] ? WK.steps[WK.i].s - WK.left : 0)) / WK.total;
+  clearInterval(WK.timer); WK.timer = null; WK.i = -1;
   if($("#dlg-strength").open) $("#dlg-strength").close();
-  if(complete || share >= .5){
-    if(complete) say(() => L("Trening je gotov. Bravo.", "Workout complete. Well done."));
-    if(WK.sess && plan()) planUpdate(p => { p.done = { ...p.done, [WK.sess]: "app:" + Date.now() }; if(p.skipped) delete p.skipped[WK.sess]; });
-    toast(tr("Trening snage je odrađen"));
-  }
-  WK.i = -1;
+  if(WK.real < WK.total / 2){ if(complete) toast(tr("Većina treninga je preskočena, pa se ne računa kao odrađen")); return; }
+  if(complete) say(() => L("Trening je gotov. Bravo.", "Workout complete. Well done."));
+  if(WK.sess && plan()) planUpdate(p => { p.done = { ...p.done, [WK.sess]: "app:" + Date.now() }; if(p.skipped) delete p.skipped[WK.sess]; });
+  toast(tr("Trening snage je odrađen"));
 }
 $("#wk-pause").onclick = () => { WK.paused = !WK.paused; $("#wk-pause").textContent = tr(WK.paused ? "Nastavi" : "Pauza"); };
-$("#wk-skip").onclick = () => { WK.left = 0; wkTick(); };
-$("#wk-end").onclick = () => { if(confirm(tr("Završiti trening? Ako je odrađena barem polovica, računa se kao odrađen."))) wkFinish(false); };
+$("#wk-skip").onclick = () => { if(WK.i >= 0) wkNext(); };          // in a pause too
+$("#wk-end").onclick = () => { const yes = confirm(tr("Završiti trening? Ako je odrađena barem polovica, računa se kao odrađen.")); WK.last = performance.now(); if(yes) wkFinish(false); };   // reading the question is not training time
 $("#dlg-strength").addEventListener("cancel", e => { e.preventDefault(); $("#wk-end").click(); });
+$("#dlg-strength").addEventListener("close", () => { if(WK.i >= 0) wkFinish(false); });   // Android's back gesture may close it without asking
 
-/* swims and runs from a watch tick off their session when they reach intervals.icu (same day, same sport) */
+/* swims, runs and other sessions from a watch tick off theirs in the plan when they reach intervals.icu (same day, same sport) */
 /* intervals.icu activity type → sport of a plan session ("Run", "TrailRun", "VirtualRun", "Swim", "OpenWaterSwim"…) */
-const icuSport = type => /swim/i.test(type || "") ? "swim" : /run/i.test(type || "") ? "run" : /weight|strength/i.test(type || "") ? "strength" : null;
+const icuSport = type => !type ? null : /swim/i.test(type) ? "swim" : /run/i.test(type) ? "run" : /ride|cycl|bike/i.test(type) ? "ride" : /weight|strength/i.test(type) ? "strength" : "other";
+const fromPedala = a => String(a.external_id || "").startsWith("r-");       // uploaded by this app, already ticked off when it was saved
 /* manual: from the session dialog, says what it found; otherwise at most every 2 minutes, quietly */
 async function planIcuTick(manual = false){
-  const p = plan(); if(!p || p.extra === false && !isStrengthPlan(p) || planIcuTick.busy) return;
+  const p = plan(); if(!p || planIcuTick.busy) return;
   if(!icuOn()){ if(manual) toast(tr("intervals.icu nije povezan na ovom uređaju (Postavke → intervals.icu)")); return; }
   if(!manual && Date.now() - (planIcuTick.at || 0) < 2 * 60000) return;
   const open = planSessions(p).filter(x => !isRide(x) && !x.done && !x.skipped && x.date <= Date.now() && x.date > Date.now() - 10 * 864e5);
@@ -2914,7 +3157,7 @@ async function planIcuTick(manual = false){
     if(!r.ok){ if(manual) toast(tr("intervals.icu se ne javlja") + " (" + r.status + ")"); return; }
     const { activities = [] } = await r.json(), used = new Set(Object.values(p.done || {})), hits = {};
     for(const x of open){
-      const a = activities.find(a => icuSport(a.type) === x.w.sport && String(a.start).slice(0, 10) === x.d && !used.has("icu:" + a.id));
+      const a = activities.find(a => icuSport(a.type) === x.w.sport && !fromPedala(a) && String(a.start).slice(0, 10) === x.d && !used.has("icu:" + a.id));
       if(a){ hits[x.id] = "icu:" + a.id; used.add("icu:" + a.id); }
     }
     if(Object.keys(hits).length){ planUpdate(q => { q.done = { ...q.done, ...hits }; }); toast(tr("Plan: trening sa sata je otkvačen")); }
@@ -2927,21 +3170,211 @@ async function planIcuTick(manual = false){
 }
 document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible") planIcuTick(); });
 
+/* ---- making and changing plans ----
+   The editor works on a copy of the plan (PE.q). Every change also goes to store "planDraft", so a half-made plan is
+   still there when the app gets closed. Saving puts it into store "plans"; a running plan shows the changes at once
+   and keeps its progress. */
+const PE = { q: null, wi: 0, adopt: null, dirty: false, it: null, kind: "ride" };   // wi: the week on screen; adopt: the built-in plan that is running and will go on as this copy
+const uid = () => "s" + Math.random().toString(36).slice(2, 8), planId = () => "c-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+const weekMin = w => w.items.reduce((a, it) => a + (it.min || 0), 0);
+const emptyPlan = () => ({ id: planId(), name: "", weeks: Array.from({ length: 8 }, (_, i) => ({ ...(i % 4 === 3 ? { easy: true } : {}), items: [] })) });
+function planSummary(q){
+  const n = q.weeks.reduce((a, w) => a + w.items.length, 0), mins = q.weeks.map(weekMin).filter(Boolean), avg = Math.round(mins.reduce((a, m) => a + m, 0) / (mins.length || 1));
+  return [nWeeks(q.weeks.length), nSessions(n), ...(n ? [ui(`prosječno ${hm(avg, 60)} tjedno`, `about ${hm(avg, 60)} a week`)] : [])].join(" · ");
+}
+/* minutes per week as bars, easier weeks in a quieter tone; with sel they are tabs that pick the week to edit */
+function weekBars(weeks, sel = -1){
+  const mins = weeks.map(weekMin), max = Math.max(60, ...mins), tag = sel < 0 ? "span" : "button";
+  return `<div class="wbars"${sel < 0 ? ' aria-hidden="true"' : ` role="tablist" aria-label="${ui("Tjedni", "Weeks")}"`}>` + weeks.map((w, i) => {
+    const label = `${ui("Tjedan", "Week")} ${i + 1}: ${hm(mins[i], 60)}${w.easy ? ui(", lakši", ", easier") : ""}`;
+    return `<${tag} title="${label}"${w.easy ? ' class="easy"' : ""}${sel < 0 ? "" : ` type="button" role="tab" data-week="${i}" aria-selected="${i === sel}" aria-label="${label}"`}><i style="height:${mins[i] ? Math.max(5, Math.round(mins[i] / max * 100)) : 0}%"></i><small>${i + 1}</small></${tag}>`; }).join("") + "</div>";
+}
+/* the levels of guided strength: week of the built-in plan it is taken from, name */
+const STR_LEVELS = [[1, "Početna: 30 s rada, 30 s odmora, 3 kruga"], [4, "Početna, krug manje"], [5, "Srednja: 40 s rada, 20 s odmora, 3 kruga"], [8, "Srednja, krug manje"], [9, "Teža: 45 s rada, 15 s odmora, 4 kruga"], [12, "Teža, krug manje"]];
+const strLevel = id => { const n = +id.split("-")[2]; return STR_LEVELS.filter(([l]) => l <= n).at(-1)[0]; };
+const fromList = w => ({ w: w.id, name: w.name, min: woMin(w) });
+const tidy = c => Object.fromEntries(Object.entries(c).filter(([, v]) => v));       // no empty fields
+/* an own plan with the same sessions. keep: a copy of the running plan as it is now, swaps included; its sessions keep their ids, and with them the progress */
+function copyPlan(p, keep = false){
+  const info = planInfo(p), id = keep ? u => u : uid;
+  if(info.own) return { id: planId(), name: info.name + ui(" (kopija)", " (copy)"), weeks: info.own.weeks.map(w => ({ ...w, items: w.items.map(it => ({ ...it, u: uid() })) })) };
+  const weeks = Array.from({ length: info.weeks }, (_, i) => ({ ...(info.easy.includes(i + 1) ? { easy: true } : {}), items: [] }));
+  for(const x of planSessions({ ...p, swap: keep ? p.swap : null })) weeks[x.week - 1].items.push({ u: id(x.id), r: x.id.split("-")[1], d: Math.floor(x.off),
+    ...(x.w.steps ? fromList(strengthWorkout(x.w.strength, strLevel(x.w.id) - 1)) : x.w.segs ? fromList(x.w) : tidy({ sport: x.w.sport, min: x.w.min, km: x.w.km, name: x.w.short ?? x.w.name, desc: x.w.desc })), ...(x.optional ? { opt: true } : {}) });
+  return { id: planId(), name: ui(`${p.id === PLAN.id ? PLAN.name : "Snaga kod kuće"} (moj)`, `${p.id === PLAN.id ? tr(PLAN.name) : "Strength at home"} (mine)`), weeks };
+}
+/* a session made longer by add (km when it has a distance, otherwise minutes); an easier week gets about 70% of it, in round numbers.
+   Workouts from the list and guided strength have a length of their own and stay as they are. */
+function lengthened(it, add, easy){
+  const c = { ...it }, z = /^p-z\d/.test(it.w || ""), full = (it.km || it.min) + add, v = full * .7;
+  if(it.w && !z || !add && !easy) return c;
+  const to = step => Math.min(full, Math.max(step, Math.round(v / step) * step));
+  if(it.km){ c.km = +(easy ? to(v < 3 ? .1 : .5) : full).toFixed(2); c.min = Math.max(1, Math.round(it.min * c.km / it.km)); }
+  else c.min = Math.round(easy ? to(5) : full);
+  return z ? { ...c, ...fromList(zone2(c.min)) } : c;
+}
+function openPlanEditor(q, { adopt = null, wi = 0, dirty = false } = {}){
+  Object.assign(PE, { q: JSON.parse(JSON.stringify(q)), wi, adopt, dirty });
+  $("#pe-title").textContent = ownPlan(q.id) || adopt ? ui("Uredi plan", "Edit plan") : ui("Novi plan", "New plan");
+  $("#pe-name").value = q.name; $("#dlg-plan").showModal(); renderEditor(true); $("#dlg-plan").scrollTop = 0;
+}
+/* the running plan, when it is the one being edited: then the editor shows its dates and what is done */
+const peRunning = () => { const p = plan(); return p && (p.id === PE.q.id || p.id === PE.adopt) ? p : null; };
+const peDay = d => tr(DAYS[(d + (peRunning() ? dow(fromYmd(peRunning().start)) : 0)) % 7]);
+function peChanged(){ PE.dirty = true; store.set("planDraft", { q: PE.q, wi: PE.wi, adopt: PE.adopt }); renderEditor(); }
+function renderEditor(show = false){
+  const q = PE.q, n = q.weeks.length, bars = $("#pe-bars"), left = bars.firstElementChild?.scrollLeft || 0, p = peRunning();
+  PE.wi = clamp(PE.wi, 0, n - 1);
+  const wk = q.weeks[PE.wi], from = p && plusDays(fromYmd(p.start), PE.wi * 7);
+  $("#pe-weeks").value = n; $("#pe-sum").textContent = planSummary(q);
+  bars.innerHTML = weekBars(q.weeks, PE.wi); bars.firstElementChild.scrollLeft = left;
+  bars.querySelectorAll("button").forEach(b => b.onclick = () => { PE.wi = +b.dataset.week; renderEditor(true); $("#pe-bars [aria-selected=true]").focus(); });
+  if(show) $("#pe-bars [aria-selected=true]").scrollIntoView({ inline: "center", block: "nearest" });
+  $("#pe-week").textContent = `${ui("Tjedan", "Week")} ${PE.wi + 1} · ${hm(weekMin(wk), 60)}`;
+  $("#pe-dates").textContent = p ? `${shortDay(from)} – ${shortDay(plusDays(from, 6))}` : "";
+  $("#pe-easy").checked = !!wk.easy;
+  const days = $("#pe-days"); days.innerHTML = "";
+  for(let d = 0; d < 7; d++){
+    const row = document.createElement("div"); row.className = "pe-day";
+    row.innerHTML = `<b>${peDay(d)}</b><div class="sess"></div><button type="button" class="btn small" aria-label="${ui("Dodaj trening", "Add a session")}: ${peDay(d)}">+</button>`;
+    for(const it of wk.items) if(it.d === d){ const w = itemWorkout(it), done = p?.done?.[it.u];
+      row.querySelector(".sess").append(sessButton(w, tr(kindOf(w)) + (done ? " ✓" : ""), [it.opt && "opt", done && "done"], () => openItem(it))); }
+    row.lastElementChild.onclick = () => openItem(null, d); days.append(row);
+  }
+  $("#pe-hint").hidden = q.weeks.some(w => w.items.length);
+  $("#pe-copy1").disabled = $("#pe-copyall").disabled = PE.wi === n - 1 || !wk.items.length;
+  $("#pe-clear").disabled = !wk.items.length; $("#pe-del").disabled = n === 1; $("#pe-ins").disabled = n >= 52;
+}
+$("#pe-name").oninput = e => { PE.q.name = e.target.value; PE.dirty = true; store.set("planDraft", { q: PE.q, wi: PE.wi, adopt: PE.adopt }); };
+$("#pe-weeks").onchange = e => {
+  const w = PE.q.weeks, n = clamp(Math.round(+e.target.value) || w.length, 1, 52);
+  if(w.slice(n).some(x => x.items.length) && !confirm(ui(`Plan će imati samo ${nWeeks(n)}. Obrisati treninge u tjednima nakon toga?`, `The plan will have only ${nWeeks(n)}. Delete the sessions in the weeks after that?`))){ e.target.value = w.length; return; }
+  if(n < w.length) w.length = n; while(w.length < n) w.push({ items: [] });
+  peChanged();
+};
+$("#pe-easy").onchange = e => { if(e.target.checked) PE.q.weeks[PE.wi].easy = true; else delete PE.q.weeks[PE.wi].easy; peChanged(); };
+/* this week's sessions into the next n weeks, in place of what is there */
+function peCopy(n){
+  const src = PE.q.weeks[PE.wi], to = PE.q.weeks.slice(PE.wi + 1, PE.wi + 1 + n);
+  if(to.some(w => w.items.length) && !confirm(tr(n === 1 ? "Zamijeniti treninge u idućem tjednu?" : "Zamijeniti treninge u svim idućim tjednima?"))) return;
+  for(const it of src.items) it.r ||= uid();
+  for(const w of to) w.items = src.items.map(it => ({ ...lengthened(it, 0, w.easy && !src.easy), u: w.items.find(x => x.r === it.r)?.u || uid() }));
+  if(n === 1) PE.wi++;
+  peChanged(); toast(tr(n === 1 ? "Kopirano u idući tjedan" : "Kopirano u sve iduće tjedne"));
+}
+$("#pe-copy1").onclick = () => peCopy(1);
+$("#pe-copyall").onclick = () => peCopy(52);
+$("#pe-ins").onclick = () => { PE.q.weeks.splice(PE.wi + 1, 0, { items: [] }); PE.wi++; peChanged(); };
+$("#pe-clear").onclick = () => { if(confirm(tr("Obrisati sve treninge u ovom tjednu?"))){ PE.q.weeks[PE.wi].items = []; peChanged(); } };
+$("#pe-del").onclick = () => { if(!PE.q.weeks[PE.wi].items.length || confirm(tr("Obrisati ovaj tjedan s treninzima? Idući tjedni pomiču se unaprijed."))){ PE.q.weeks.splice(PE.wi, 1); peChanged(); } };
+function closePlanEditor(){ PE.dirty = false; store.set("planDraft", null); $("#dlg-plan").close(); }
+$("#pe-cancel").onclick = () => { if(!PE.dirty || confirm(tr("Odbaciti promjene plana?"))) closePlanEditor(); };
+$("#dlg-plan").addEventListener("cancel", e => { e.preventDefault(); $("#pe-cancel").click(); });
+$("#dlg-plan").addEventListener("close", () => renderPlan());         // closed without asking (Android's back gesture): the draft is offered in the list of plans
+$("#pe-save").onclick = () => {
+  const q = { ...PE.q, name: $("#pe-name").value.trim() || ui("Moj plan", "My plan"), at: Date.now() }, run = peRunning();
+  if(!q.weeks.some(w => w.items.length)) return toast("Dodaj barem jedan trening");
+  if(!store.set("plans", { ...ownPlans(), [q.id]: q })) return toast("Plan se nije spremio: u pregledniku nema više mjesta");
+  const ids = new Set(q.weeks.flatMap(w => w.items.map(it => it.u))), kept = o => Object.fromEntries(Object.entries(o || {}).filter(([k]) => ids.has(k)));
+  if(run) planUpdate(p => { p.run = runOf(p); p.id = q.id; delete p.extra; delete p.extraFrom; p.swap = {}; p.done = kept(p.done); p.skipped = kept(p.skipped); });   // swaps are part of the plan now
+  planView = run ? null : "list"; closePlanEditor(); toast("Plan je spremljen");
+};
+
+/* ---- one session of the plan ---- */
+const KINDS = { ride: "", z2: "", strength: "", run: "run", swim: "swim", out: "ride", own: "strength", other: "other" };   // kind in the form → sport, for what is done outside Pedala
+const PACE = { run: 8, swim: 30, out: 2.5 };                      // minutes per km, when only the distance is given
+const itemKind = it => !it.w ? Object.keys(KINDS).find(k => KINDS[k] === it.sport) || "other" : /^p-z\d/.test(it.w) ? "z2" : /^s-[ABC]-/.test(it.w) ? "strength" : "ride";
+function rideOptions(it){
+  const opt = (w, own) => `<option value="${esc(w.id)}"${own ? " data-notr" : ""}>${esc(w.name)}${woMin(w) ? ` · ${woMin(w)} min` : ""}</option>`, mine = store.get("workouts", []);
+  const groups = [["Osnovni treninzi", BUILTIN.filter(w => w.cat === "base")], ["Prag, VO2max i oporavak, do 30 min", Object.values(PLAN_WO).filter(w => /^p-[^z]/.test(w.id))], ["Pedal drills", BUILTIN.filter(w => w.cat === "drill")],
+    ["Po pulsu", BUILTIN.filter(w => w.cat === "hr")], ["Testovi", BUILTIN.filter(w => w.cat === "test")], ["Uvezeni", mine, true]];
+  return (it?.w && itemKind(it) === "ride" && !findWorkout(it.w) ? opt({ id: it.w, name: it.name, min: it.min }, true) : "")            // removed from the list: kept until another one is picked
+    + groups.filter(g => g[1].length).map(([t, ws, own]) => `<optgroup label="${tr(t)}">${ws.map(w => opt(w, own)).join("")}</optgroup>`).join("");
+}
+const peLater = r => r ? PE.q.weeks.slice(PE.wi + 1).filter(w => w.items.some(x => x.r === r)) : [];      // the weeks after this one that repeat the session
+function openItem(it, d = 0){
+  PE.it = it; const f = $("#item-form"), kind = it ? itemKind(it) : PE.kind, last = PE.wi === PE.q.weeks.length - 1, again = !!peLater(it?.r).length;
+  f.reset(); f.min.setCustomValidity("");
+  f.w.innerHTML = rideOptions(it); f.level.innerHTML = STR_LEVELS.map(([n, t]) => `<option value="${n}">${t}</option>`).join("");
+  f.circuit.innerHTML = Object.entries(CIRCUIT_NAME).map(([k, n]) => `<option value="${k}">${k}: ${ui(...n)}</option>`).join("");
+  f.d.innerHTML = DAYS.map((_, i) => `<option value="${i}">${peDay(i)}</option>`).join("");
+  f.kind.value = kind; f.d.value = it ? it.d : d; f.min.value = kind === "ride" || kind === "strength" ? "" : it?.min || (kind === "z2" ? 60 : "");
+  if(it){ if(kind === "ride") f.w.value = it.w; if(kind === "strength"){ f.circuit.value = it.w[2]; f.level.value = strLevel(it.w); } f.km.value = it.km || ""; f.label.value = it.w ? "" : it.name || ""; f.desc.value = it.desc || ""; f.opt.checked = !!it.opt; }
+  $("#it-title").textContent = it ? ui("Uredi trening", "Edit session") : ui("Dodaj trening", "Add a session");
+  f.rep.closest("label").hidden = last; $("#it-rep").textContent = again ? ui("Promijeni i u idućim tjednima", "Change it in the following weeks too") : ui("Ponovi u svim idućim tjednima", "Repeat in all following weeks");
+  $("#it-del").hidden = !it; $("#it-delall").hidden = !again;
+  $("#dlg-item").showModal(); $("#dlg-item").scrollTop = 0; itemForm();
+}
+/* shows the fields that belong to the picked kind of session */
+function itemForm(){
+  const f = $("#item-form"), kind = f.kind.value, w = kind === "ride" ? findWorkout(f.w.value) : kind === "strength" ? strengthWorkout(f.circuit.value, +f.level.value - 1) : null;
+  f.querySelectorAll("[data-for]").forEach(el => { el.hidden = !el.dataset.for.split(" ").includes(kind); });
+  f.min.min = kind === "z2" ? Z2_MIN : 1; f.min.max = kind === "z2" ? Z2_MAX : 1440; f.min.required = kind === "z2";
+  $("#it-inc").hidden = !f.rep.checked || f.rep.closest("label").hidden || kind === "ride" || kind === "strength";
+  f.querySelectorAll("[data-for] [name],#it-inc [name]").forEach(el => { el.disabled = !!el.closest("[hidden]"); });      // a hidden field must not stop the form from being saved
+  $("#it-unit").textContent = PACE[kind] && +f.km.value > 0 ? "km" : "min";
+  $("#it-prof").hidden = !w?.segs; $("#it-info").hidden = !w; $("#it-info").textContent = "";
+  if(w){
+    const t = document.createElement("span"); if(w.imported) t.dataset.notr = ""; t.textContent = w.segs ? w.desc : w.desc.split("\n")[0];
+    $("#it-info").append(`${woMin(w)} min${w.segs && !w.test ? ` · ~${Math.round(estimateTss(w))} TSS` : ""}${t.textContent ? " · " : ""}`, t);
+  }
+  if(w?.segs){ const [g, W, H] = sizeCanvas($("#it-prof")); g.clearRect(0, 0, W, H); drawWorkoutBlocks(g, w, W, H, Math.max(1.3, ...w.segs.map(s => Math.max(toWatts(w, s.lo), toWatts(w, s.hi)) / settings.ftp)) * 1.05, 1); }
+}
+$("#item-form").addEventListener("input", e => { const f = e.currentTarget; f.min.setCustomValidity(""); if(e.target === f.kind && !PE.it) f.min.value = f.kind.value === "z2" ? 60 : ""; itemForm(); });
+$("#item-form").onsubmit = e => {
+  e.preventDefault();
+  const f = e.target, kind = f.kind.value, num = el => Math.max(0, +el.value || 0), was = PE.it, wk = PE.q.weeks[PE.wi], rep = f.rep.checked && !f.rep.closest("label").hidden;
+  let c;
+  if(kind === "ride"){ const w = findWorkout(f.w.value); c = w ? fromList(w) : { w: was.w, name: was.name, min: was.min }; }
+  else if(kind === "strength") c = fromList(strengthWorkout(f.circuit.value, +f.level.value - 1));
+  else if(kind === "z2") c = fromList(zone2(num(f.min)));
+  else {
+    const km = PACE[kind] ? num(f.km) : 0, min = Math.round(num(f.min) || km * (PACE[kind] || 0));
+    if(!min){ f.min.setCustomValidity(tr(PACE[kind] ? "Upiši trajanje ili udaljenost" : "Upiši trajanje")); f.min.reportValidity(); return; }
+    c = tidy({ sport: KINDS[kind], min, km, name: f.label.value.trim(), desc: f.desc.value.trim() });
+  }
+  const it = { u: was?.u || uid(), ...(was?.r || rep ? { r: was?.r || uid() } : {}), d: +f.d.value, ...c, ...(f.opt.checked ? { opt: true } : {}) };
+  if(was) wk.items[wk.items.indexOf(was)] = it; else wk.items.push(it);
+  if(rep) peRepeat(was, it, $("#it-inc").hidden ? 0 : num(f.inc));
+  PE.kind = kind; $("#dlg-item").close(); peChanged();
+};
+/* in the weeks after this one: a new session is added to each, longer by inc every week that is not an easier one;
+   where it is already repeated, only what was changed is passed on, so a run that grows from week to week can move to another day or get a name */
+function peRepeat(was, it, inc){
+  const again = peLater(it.r).length, easy = PE.q.weeks[PE.wi].easy, changed = k => (was?.[k] || "") !== (it[k] || "");
+  const resized = inc > 0 || ["w", "sport", "min", "km"].some(changed), pass = ["d", "opt", ...(it.w ? [] : ["name", "desc"])].filter(changed);
+  let step = 0;
+  for(const w of PE.q.weeks.slice(PE.wi + 1)){
+    if(!w.easy) step++;
+    const i = w.items.findIndex(x => x.r === it.r), old = w.items[i]; if(again && !old) continue;
+    const next = { ...(old && !resized ? old : lengthened(it, inc * step, w.easy && !easy)), u: old?.u || uid(), d: (old || it).d, opt: (old || it).opt };
+    for(const k of pass) next[k] = it[k];
+    if(old) w.items[i] = next; else w.items.push(next);
+  }
+}
+function removeItem(later){
+  const it = PE.it, wk = PE.q.weeks[PE.wi]; wk.items = wk.items.filter(x => x !== it);
+  if(later) for(const w of peLater(it.r)) w.items = w.items.filter(x => x.r !== it.r);
+  $("#dlg-item").close(); peChanged();
+}
+$("#it-del").onclick = () => removeItem(false);
+$("#it-delall").onclick = () => removeItem(true);
+
 /* the plan as an iCalendar file with a reminder (VALARM) on every session */
 function planIcs(p = plan()){
   const esc = t => String(t).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\n/g, "\\n");
   const two = n => String(n).padStart(2, "0"), loc = d => `${d.getFullYear()}${two(d.getMonth() + 1)}${two(d.getDate())}T${two(d.getHours())}${two(d.getMinutes())}00`;
   const utc = d => d.toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
   const fold = line => { const out = []; let cur = ""; for(const ch of line){ if(new TextEncoder().encode(cur + ch).length > 74){ out.push(cur); cur = " " + ch; } else cur += ch; } return [...out, cur].join("\r\n"); };
-  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pedala//Plan//HR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Pedala"];
+  const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Pedala//Plan//HR", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", "X-WR-CALNAME:Pedala"], free = {};
   for(const x of planSessions(p)){
-    const [hh, mm] = (x.day === "sun" ? p.times?.sun || "09:00" : p.times?.wk || "18:00").split(":").map(Number);
-    const st = new Date(x.date); st.setHours(hh, mm, 0, 0);
-    if(x.day === "tue2"){ const r = planSessions(p).find(y => y.week === x.week && y.day === "tue"); st.setTime(st.getTime() + woMin(r.w) * 60000); }
-    const en = new Date(st.getTime() + woMin(x.w) * 60000);
-    L.push("BEGIN:VEVENT", `UID:${p.id}-${p.start}-${x.id}@pedala`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${loc(st)}`, `DTEND:${loc(en)}`,
-      `SUMMARY:${esc(`Pedala: ${tr(x.w.name)} (${woMin(x.w)} min)`)}`, `DESCRIPTION:${esc(`${ui("Tjedan", "Week")} ${x.week}. ${tr(x.w.desc)}\n${location.origin}/`)}`, `URL:${location.origin}/`,
-      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(ui("Trening: ", "Workout: ") + tr(x.w.name))}`, `TRIGGER:-PT${p.remind || 120}M`, "END:VALARM", "END:VEVENT");
+    const [hh, mm] = (dow(x.date) > 4 ? p.times?.sun || "09:00" : p.times?.wk || "18:00").split(":").map(Number);
+    let st = free[x.d]; if(!st){ st = new Date(x.date); st.setHours(hh, mm, 0, 0); }        // sessions on one day follow each other
+    const en = free[x.d] = new Date(st.getTime() + woMin(x.w) * 60000), name = x.w.own ? x.w.name : tr(x.w.name);
+    // the UID stays the same when the start is moved or the plan edited, so a calendar can recognise the event
+    L.push("BEGIN:VEVENT", `UID:${runOf(p)}-${x.id}@pedala`, `DTSTAMP:${utc(new Date())}`, `DTSTART:${loc(st)}`, `DTEND:${loc(en)}`,
+      `SUMMARY:${esc(`Pedala: ${name} (${woMin(x.w)} min)`)}`, `DESCRIPTION:${esc(`${ui("Tjedan", "Week")} ${x.week}. ${tr(x.w.desc)}\n${location.origin}/`)}`, `URL:${location.origin}/`,
+      "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(ui("Trening: ", "Workout: ") + name)}`, `TRIGGER:-PT${p.remind || 120}M`, "END:VALARM", "END:VEVENT");
   }
   L.push("END:VCALENDAR");
   return L.map(fold).join("\r\n") + "\r\n";
@@ -2953,17 +3386,18 @@ function downloadIcs(){
 /* once a day: what the plan says for today */
 function planToday(){
   const x = planSessions().find(s => s.today && !s.done && !s.skipped);
-  if(x && store.get("planToldOn", "") !== x.d){ store.set("planToldOn", x.d); notify(isRide(x) ? ui(`Danas po planu: ${x.w.name} · ${woMin(x.w)} min. Otvori Plan → Vozi sada.`, `Today's plan: ${tr(x.w.name)} · ${woMin(x.w)} min. Open Plan → Ride now.`)
+  if(x && store.get("planToldOn", "") !== x.d){ store.set("planToldOn", x.d); notify(isRide(x) ? ui(`Danas po planu: ${x.w.name} · ${woMin(x.w)} min. Otvori Plan → Vozi sada.`, `Today's plan: ${x.w.own ? x.w.name : tr(x.w.name)} · ${woMin(x.w)} min. Open Plan → Ride now.`)
     : ui(`Danas po planu: ${x.w.name} · oko ${woMin(x.w)} min.`, `Today's plan: ${x.w.name} · about ${woMin(x.w)} min.`)); }
 }
 
 /* ============ sync (api/sync.js, Vercel Blob) ============
-   Settings, the plan, imported workouts and routes go up as time-stamped sections; the newest wins and plan
-   progress from both devices is merged. Rides go up and down one by one; deleted rides travel as tombstones.
+   Settings, the plan, imported workouts and routes go up as time-stamped sections; the newest wins, while plan
+   progress, own plans and what the coach wrote are merged from both devices (mergeState in api/sync.js).
+   Rides go up and down one by one; deleted rides travel as tombstones, which an imported backup lifts.
    API keys and device-only settings stay on the device. */
 const SYNC_SKIP = ["ytKey", "icuKey", "clickMap", "voiceName", "voiceLang", "uiLang"];
-var syncBusy = false, syncTimer = null, syncOff = false;   // var: store.set may call syncSoon before this line runs
-function syncSoon(){ clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(), 3000); }
+var syncBusy = false, syncAgain = false, syncTimer = null, syncOff = false;   // var: store.set may call syncSoon before this line runs
+function syncSoon(){ clearTimeout(syncTimer); syncTimer = setTimeout(() => { syncTimer = null; syncNow(); }, 3000); }
 const publicSettings = () => Object.fromEntries(Object.entries(settings).filter(([k]) => !SYNC_SKIP.includes(k)));
 function applySection(k, data){
   store.quiet = true;
@@ -2973,41 +3407,47 @@ function applySection(k, data){
   }finally{ store.quiet = false; }
 }
 async function syncNow(){
-  if(syncBusy || syncOff || !navigator.onLine) return;
-  syncBusy = true; setSyncStatus("Sinkroniziram…");
+  if(syncOff || !navigator.onLine) return;
+  if(syncBusy){ syncAgain = true; return; }
+  syncBusy = true; syncAgain = false; clearTimeout(syncTimer); syncTimer = null; setSyncStatus("Sinkroniziram…");
   try{
-    const at = store.get("syncAt", {}), sections = {};
-    for(const k of SYNCED){ const v = store.get(k, null); if(v == null) continue; at[k] ||= 1;   // data from before sync existed counts as oldest
-      sections[k] = { at: at[k], data: k === "settings" ? publicSettings() : v }; }
-    const deleted = store.get("syncDeleted", []);
-    const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "state", sections, deleted }) });
+    const stamps = store.get("syncAt", {}), sent = {}, sections = {};
+    for(const k of SYNCED){ const v = store.get(k, null); if(v == null && !(k === "plan" && stamps[k])) continue;   // an ended plan travels as null
+      sent[k] = stamps[k] || 1;                                                                                      // data from before sync existed counts as oldest
+      sections[k] = { at: sent[k], data: k === "settings" ? publicSettings() : v }; }
+    const deleted = store.get("syncDeleted", []), restored = store.get("syncRestored", []);
+    const r = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "state", sections, deleted, restored }) });
     if(r.status === 501 || r.status === 404){ syncOff = true; setSyncStatus(); return; }
     const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || "greška " + r.status);
     let changed = false;
+    const at = store.get("syncAt", {});   // read again: what was changed here while the request was on its way is newer and goes up next time
     for(const [k, sec] of Object.entries(j.sections || {})){
-      if(!SYNCED.includes(k) || sec.at < (at[k] || 0)) continue;
-      const mine = k === "settings" ? publicSettings() : store.get(k, null);
-      if(JSON.stringify(mine) !== JSON.stringify(sec.data)){ applySection(k, sec.data); changed = true; }
+      if(!SYNCED.includes(k) || (at[k] || 0) !== (stamps[k] || 0) || sec.at < (sent[k] || 0)) continue;
+      const same = k === "settings" ? Object.entries(sec.data || {}).every(([x, v]) => SYNC_SKIP.includes(x) || JSON.stringify(settings[x]) === JSON.stringify(v))
+        : JSON.stringify(store.get(k, null)) === JSON.stringify(sec.data);
+      if(!same){ applySection(k, sec.data); changed = true; }
       at[k] = sec.at;
     }
     localStorage.setItem(LS+"syncAt", JSON.stringify(at));
-    const dead = new Set(j.deleted || []); store.set("syncDeleted", deleted.filter(id => !dead.has(id)));
+    const dead = new Set(j.deleted || []), pending = k => new Set(store.get(k, []));   // deleted or brought back here in the meantime
+    store.set("syncDeleted", store.get("syncDeleted", []).filter(id => !dead.has(id)));
+    store.set("syncRestored", store.get("syncRestored", []).filter(id => !restored.includes(id)));
     const local = await dbAll(), have = new Set(local.map(x => x.id)), server = new Set(j.rides || []);
-    for(const id of dead) if(have.has(id)){ await dbDel(id); changed = true; }
+    for(const id of dead) if(have.has(id) && !pending("syncRestored").has(id)){ await dbDel(id); changed = true; }
     let up = 0, down = 0;
     for(const x of local) if(!server.has(x.id) && !dead.has(x.id)){
       const { icu, ...ride } = x;   // intervals.icu status belongs to the device that sent it
       const u = await fetch("/api/sync", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ action: "ride", ride }) });
       if(!u.ok) throw new Error("vožnja se nije spremila (" + u.status + ")"); up++;
     }
-    for(const id of server) if(!have.has(id)){
+    for(const id of server) if(!have.has(id) && !pending("syncDeleted").has(id)){
       const g = await fetch("/api/sync?ride=" + encodeURIComponent(id)); if(g.ok){ await dbPut(await g.json()); down++; changed = true; }
     }
     store.set("syncLast", { at: Date.now(), rides: server.size + up, up, down });
     setSyncStatus();
     if(changed) refreshView();
   }catch(e){ setSyncStatus("Sinkronizacija nije uspjela: " + e.message); }
-  finally{ syncBusy = false; }
+  finally{ syncBusy = false; if(syncAgain) syncSoon(); }
 }
 function setSyncStatus(msg){
   const el = $("#sync-status"); if(!el) return;
@@ -3020,11 +3460,14 @@ function setSyncStatus(msg){
 }
 function refreshView(){
   const v = document.querySelector(".view.active")?.id.replace("view-", "");
-  if(v === "settings"){ fillSettings(); renderIcu(); } else if(v) showView(v);
+  if(v === "settings"){ if(!$("#view-settings").contains(document.activeElement)){ fillSettings(); renderIcu(); } } else if(v) showView(v);   // never over something being typed
   if(!$("#stage-empty").hidden) renderFeed();   // new channels or playlists from the other device
 }
 $("#btn-sync").onclick = () => { syncOff = false; syncNow(); };
-document.addEventListener("visibilitychange", () => { if(document.visibilityState === "visible" && Date.now() - (store.get("syncLast", null)?.at || 0) > 60000) syncNow(); });
+document.addEventListener("visibilitychange", () => {
+  if(document.visibilityState === "visible"){ if(Date.now() - (store.get("syncLast", null)?.at || 0) > 60000) syncNow(); }
+  else if(syncTimer) syncNow();   // a change is waiting for its turn: send it before the app is put away
+});
 window.addEventListener("online", () => syncSoon());
 
 /* ============ ride report ============
@@ -3033,7 +3476,8 @@ window.addEventListener("online", () => syncSoon());
 const CURVE_D = [1, 5, 15, 30, 60, 120, 300, 600, 1200, 1800, 3600, 5400, 7200];
 function bestAvg(P, d){ if(P.length < d) return 0; let r = 0, b = 0; for(let i = 0; i < P.length; i++){ r += P[i]; if(i >= d) r -= P[i - d]; if(i >= d - 1 && r > b) b = r; } return Math.round(b / d); }
 const curveCache = new Map();
-function powerCurve(r){ if(!curveCache.has(r.id)){ const P = r.samples.map(s => s[1]); curveCache.set(r.id, CURVE_D.map(d => bestAvg(P, d))); } return curveCache.get(r.id); }
+function powerCurve(r){ const k = r.id + ":" + r.samples.length;   // a ride can go on after its summary was shown
+  if(!curveCache.has(k)){ const P = r.samples.map(s => s[1]); curveCache.set(k, CURVE_D.map(d => bestAvg(P, d))); } return curveCache.get(k); }
 const fmtDur = d => d < 60 ? d + " s" : d < 3600 ? d / 60 + " min" : d / 3600 + " h";
 
 function reportHeader(r){
@@ -3146,19 +3590,20 @@ function openSummary(){
     const setF = v => { settings.ftp = v; store.set("settings", settings); fillSettings(); toast("FTP postavljen na " + v + " W"); };
     $("#set-ftp").onclick = () => setF(est); $("#set-ftp95").onclick = () => setF(Math.round(est * .95));
   }
-  $("#sum-resume").hidden = !!(S.workout && !currentSeg()) || !!(S.route && S.dist >= S.route.len);
+  $("#sum-resume").hidden = !!(S.workout && !currentSeg()) || !!(S.route && routePos() >= S.route.len);
   $("#dlg-summary").showModal();
   renderReport($("#sum-report"), pendingRide);
 }
 function resetRide(){
-  S.started = false; S.running = false; S.samples = []; S.t = 0; S.woT = 0; S.dist = 0; S.v = 0; S.lastSeg = -1; S.bias = 1; pendingRide = null;
+  S.started = false; S.running = false; S.samples = []; S.t = 0; S.woT = 0; S.dist = S.d0 = 0; S.v = 0; S.lastSeg = -1; S.bias = 1; pendingRide = null;
   S.laps = []; S.lap = null; S.hrP = null; S.hrOff = 0;
   applyControl(); render();
 }
 $("#sum-save").onclick = async () => {
-  const toIcu = icuOn() && settings.icuAuto !== false; if(toIcu) pendingRide.icu = { status: "pending" };
-  try{ await dbPut(pendingRide); toast(toIcu ? "Vožnja spremljena, šaljem na intervals.icu" : "Vožnja spremljena"); navigator.storage?.persist?.().catch(() => {}); }catch(e){ toast("Spremanje nije uspjelo: " + e.message); return; }
-  const r = pendingRide; $("#dlg-summary").close(); resetRide();
+  const r = pendingRide; if(!r) return; pendingRide = null;            // a second tap must not save it twice
+  const toIcu = icuOn() && settings.icuAuto !== false; if(toIcu) r.icu = { status: "pending" };
+  try{ await dbPut(r); toast(toIcu ? "Vožnja spremljena, šaljem na intervals.icu" : "Vožnja spremljena"); navigator.storage?.persist?.().catch(() => {}); }catch(e){ pendingRide = r; toast("Spremanje nije uspjelo: " + e.message); return; }
+  $("#dlg-summary").close(); resetRide();
   const sess = planMarkRide(r); if(sess) toast(`Plan: ${sess.w.name} odrađen`);
   syncNow(); coachAfterSave(r);
   if(toIcu) syncIcu(); else if(confirm(tr("Skinuti .FIT datoteku sada?"))) downloadFit(r); };
@@ -3171,7 +3616,8 @@ $("#settings-form").addEventListener("input", e => { const f = e.currentTarget;
   const ftp = +f.ftp.value, wt = +f.weight.value; if(ftp >= 80 && ftp <= 600) settings.ftp = ftp; if(wt >= 30 && wt <= 200) settings.weight = wt;
   settings.beep = f.beep.checked; settings.pauseVideo = f.pauseVideo.checked; settings.autoPause = f.autoPause.checked; settings.ytKey = f.ytKey.value.trim();
   const cr = +f.chainring.value, cg = +f.cog.value; if(cr >= 20 && cr <= 60) settings.chainring = cr; if(cg >= 10 && cg <= 30) settings.cog = cg;
-  const mh = +f.maxHr.value; if(mh >= 120 && mh <= 230) settings.maxHr = mh; settings.voice = f.voice.checked; settings.voiceName = f.voiceName.value; settings.voiceLang = f.voiceLang.value; hrVoice = null; say.warned = false;
+  const mh = +f.maxHr.value; if(mh >= 120 && mh <= 230) settings.maxHr = mh; settings.voice = f.voice.checked; settings.voiceLang = f.voiceLang.value; hrVoice = null; say.warned = false;
+  if(e.target.name === "voiceName") settings.voiceName = f.voiceName.value;        // the list may still be loading, so only when it was picked
   if(e.target.name === "voiceLang" || e.target.name === "voiceName") fillVoices();
   if(e.target.name === "uiLang"){ settings.uiLang = f.uiLang.value; store.set("settings", settings);
     if(S.started) toast(f.uiLang.value === "hr" ? "Jezik se mijenja kad završiš vožnju i ponovno otvoriš Pedalu." : "The language changes once you finish the ride and reopen Pedala."); else location.reload(); return; }
@@ -3183,22 +3629,30 @@ function showView(v){
   document.querySelectorAll(".view").forEach(el => el.classList.toggle("active", el.id === "view-" + v));
   if(v === "plan") renderPlan(); if(v === "workouts") renderWorkouts(); if(v === "history") renderHistory(); if(v === "progress") renderProgress(); if(v === "settings"){ fillSettings(); renderIcu(); setSyncStatus(); renderBtState(); } if(v === "ride") render();
 }
-document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => showView(b.dataset.view));
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { planView = null; showView(b.dataset.view); });
 
-$("#chip-trainer").onclick = () => { if(!S.trainer) $("#dlg-connect").showModal(); };
+/* a trainer that is only trying to reconnect, or the simulator before a ride, can be replaced by hand */
+$("#chip-trainer").onclick = () => { if(!S.trainer || S.trainer.retrying || S.trainer instanceof SimTrainer && !S.started) $("#dlg-connect").showModal(); };
+const newTrainer = () => Object.assign(new BleTrainer(onData, trainerStatus), { onLost(){ if(S.trainer === this){ S.trainer = null; autoConnect(); } } });
+const newHr = () => Object.assign(new BleHR(setHr, hrStatus), { onLost(){ if(S.hrm === this){ S.hrm = null; autoConnect(); } } });
+function useTrainer(t){
+  const old = S.trainer; S.trainer = t;
+  if(old && old !== t){ old.closing = true; if(old.device !== t.device || !t.device) old.disconnect(); }
+  applyControl(); startClock();
+}
 document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
 $("#c-ble").onclick = async () => {
   $("#dlg-connect").close();
   if(!navigator.bluetooth){ toast("Ovaj preglednik nema Web Bluetooth. Otvori u Chromeu preko https."); return; }
-  const t = new BleTrainer(onData, trainerStatus);
-  try{ await t.connect(); S.trainer = t; applyControl(); startClock(); }
+  const t = newTrainer();
+  try{ await t.connect(); useTrainer(t); }
   catch(e){ setChip("#chip-trainer", "", "Spoji trenažer"); if(e.name !== "NotFoundError") toast("Spajanje nije uspjelo: " + e.message); }
 };
-$("#c-sim").onclick = async () => { $("#dlg-connect").close(); const t = new SimTrainer(onData, (c, txt) => setChip("#chip-trainer", c, txt)); await t.connect(); S.trainer = t; window.__sim = t; applyControl(); startClock(); };
+$("#c-sim").onclick = async () => { $("#dlg-connect").close(); const t = new SimTrainer(onData, (c, txt) => setChip("#chip-trainer", c, txt)); await t.connect(); window.__sim = t; useTrainer(t); };
 $("#chip-hr").onclick = async () => {
-  if(S.hrm) return; if(!navigator.bluetooth){ toast("Ovaj preglednik nema Web Bluetooth"); return; }
-  const h = new BleHR(setHr, hrStatus);
-  try{ await h.connect(); S.hrm = h; }catch(e){ setChip("#chip-hr", "", "Puls"); if(e.name !== "NotFoundError") toast("Spajanje pulsmetra nije uspjelo"); }
+  if(S.hrm && !S.hrm.retrying) return; if(!navigator.bluetooth){ toast("Ovaj preglednik nema Web Bluetooth"); return; }
+  const h = newHr();
+  try{ await h.connect(); if(S.hrm) S.hrm.closing = true; S.hrm = h; }catch(e){ setChip("#chip-hr", "", "Puls"); if(e.name !== "NotFoundError") toast("Spajanje pulsmetra nije uspjelo"); }
 };
 
 /* ============ Zwift Click ============
@@ -3231,9 +3685,10 @@ const CLICK_DEBOUNCE_MS = 250;   // one shift per press, even if the pod repeats
 const CLICK_LABEL = { plus: "Click +", minus: "Click −", both: "Click", keys: "Click ±" };
 const clickChipOf = role => role === "minus" ? "#chip-click-m" : "#chip-click-p";
 const podTag = id => String(id || "x").replace(/[^\w]/g, "").slice(-6);
+const shiftsUp = role => role === "plus" || role === "keys";      // both live on the Click + chip
 function setClickRole(id, role){
   const k = store.get("devices", {}), r = { ...(k.clickRoles || {}) };
-  if(role !== "both") for(const x of Object.keys(r)) if(r[x] === role || role === "keys" && x !== id && r[x] === "plus") delete r[x];   // one pod per role
+  if(role !== "both") for(const x of Object.keys(r)) if(r[x] === role || x !== id && shiftsUp(r[x]) && shiftsUp(role)) delete r[x];   // one pod per role
   r[id] = role; k.clickRoles = r; store.set("devices", k);
 }
 function clickRoleOf(id){
@@ -3243,7 +3698,7 @@ function clickRoleOf(id){
   if(m){ const role = m[1] > 0 ? "plus" : "minus"; setClickRole(id, role); return role; }
   return null;
 }
-const freeClickRole = () => Object.values(store.get("devices", {}).clickRoles || {}).includes("plus") ? "minus" : "plus";
+const freeClickRole = () => Object.values(store.get("devices", {}).clickRoles || {}).some(shiftsUp) ? "minus" : "plus";
 let clickLog = [], calib = null;
 function logClick(dir, b){ clickLog.unshift(`${new Date().toLocaleTimeString(LOC)} ${dir} ${hex(b)}`); clickLog = clickLog.slice(0, 30); const el = $("#click-log"); if(el) el.textContent = clickLog.join("\n"); }
 function onClickPress(z, key){
@@ -3285,16 +3740,17 @@ function calibPress(z, key){
 }
 $("#dlg-click").addEventListener("close", () => { calib = null; });
 
-class ZwiftClick {
-  constructor(role){ this.role = role; this.down = new Set(); }
+class ZwiftClick extends BleDevice {
+  tries = 200; gap = 3000; offText = "Click";       // Click sleeps when idle; a button press wakes it up
+  constructor(role){ super(); this.role = role; this.down = new Set(); }
   get tag(){ return podTag(this.device?.id); }
   /* each pod has its own chip; the text is its role, the dot its state */
   onStatus(c){
     const role = this.role || "plus"; setChip(clickChipOf(role), c === "off" ? "" : c, CLICK_LABEL[role]);
-    if(role === "both") $("#chip-click-m").hidden = c === "on";
+    $("#chip-click-m").hidden = c === "on" && (role === "both" || role === "keys") || S.clicks.some(z => z !== this && (z.role === "both" || z.role === "keys") && z.device?.gatt.connected);   // one pod does it all
   }
+  onLost(){ S.clicks = S.clicks.filter(z => z !== this); autoConnect(); }
   async connect(){ await this.attach(await navigator.bluetooth.requestDevice({ filters: [{ namePrefix: "Zwift" }], optionalServices: [ZW.v1, ZW.ride, "battery_service"] })); rememberDevice("clicks", this.device); }
-  attach(dev){ this.device = dev; dev.addEventListener("gattserverdisconnected", () => this.reconnect()); return this.setup(); }
   async setup(){
     this.onStatus("wait", "Spajam Click…");
     const srv = await gattConnect(this.device);
@@ -3327,17 +3783,10 @@ class ZwiftClick {
     for(const k of keys) if(!this.down.has(k)) onClickPress(this, k);     // act on press, not release
     this.down = keys;
   }
-  async reconnect(){
-    if(this.closing || this.dead) return; clearInterval(this.ka); this.unlockSent = false;
-    this.onStatus("wait", "Click spava…");
-    for(let i = 0; i < 200; i++){            // Click sleeps when idle; a button press wakes it up
-      try{ await new Promise(r => setTimeout(r, 3000)); await this.setup(); return; }catch{}
-    }
-    this.onStatus("off", "Click");
-  }
+  reconnect(){ clearInterval(this.ka); this.unlockSent = false; return super.reconnect(); }
 }
 S.clicks = [];
-const trainerStatus = (c, txt) => setChip("#chip-trainer", c, txt);
+const trainerStatus = (c, txt) => { if(c !== "on"){ S.live.power = S.live.cadence = 0; S.pBuf = []; } setChip("#chip-trainer", c, txt); };
 const hrStatus = (c, txt) => { if(c !== "on") S.live.hr = 0; setChip("#chip-hr", c, txt); };
 function rememberDevice(role, dev){
   const k = store.get("devices", {});
@@ -3358,8 +3807,8 @@ async function autoConnect(){
   btState.permitted = devs.length;
   if(!devs.length && remembered) btHint("Chrome nije zapamtio dopuštenje za tvoje uređaje. Spoji ih jednom ručno i od tada će se spajati sami.");
   for(const dev of devs){
-    if(dev.id === k.trainer) watchDevice("trainer", dev, () => new BleTrainer(onData, trainerStatus), () => !!S.trainer, t => { S.trainer = t; applyControl(); startClock(); toast("Trenažer spojen"); });
-    else if(dev.id === k.hr) watchDevice("hr", dev, () => new BleHR(setHr, hrStatus), () => !!S.hrm, h => { S.hrm = h; });
+    if(dev.id === k.trainer) watchDevice("trainer", dev, newTrainer, () => !!S.trainer, t => { useTrainer(t); toast("Trenažer spojen"); });
+    else if(dev.id === k.hr) watchDevice("hr", dev, newHr, () => !!S.hrm, h => { S.hrm = h; });
     else if(clicks.includes(dev.id)){
       let role = clickRoleOf(dev.id); if(!role){ role = freeClickRole(); setClickRole(dev.id, role); }
       watchDevice(role === "minus" ? "clickMinus" : role === "plus" ? "clickPlus" : "click", dev, () => new ZwiftClick(role), () => S.clicks.some(z => z.device.id === dev.id), z => { S.clicks.push(z); z.onStatus("on"); });
@@ -3383,10 +3832,10 @@ async function watchDevice(role, dev, make, already, onOk){
     busy = true;
     const obj = make();
     try{
-      obj.device = dev; await obj.setup();
-      dev.addEventListener("gattserverdisconnected", () => obj.reconnect());
-      btState.roles[role] = "spojen"; finish(); onOk(obj);
-    }catch(e){ btState.roles[role] = "čeka da se uređaj upali"; obj.onStatus("wait", `Čekam: ${BT_ROLES[role]}`); }
+      await obj.attach(dev);
+      btState.roles[role] = "spojen"; finish();
+      if(already()) obj.closing = true; else onOk(obj);        // connected by hand in the meantime
+    }catch(e){ btState.roles[role] = "čeka da se uređaj upali"; if(!already()) obj.onStatus("wait", `Čekam: ${BT_ROLES[role]}`); }
     finally{ busy = false; renderBtState(); if(again && !done){ again = false; setTimeout(() => tryNow(true), 0); } }
   }
   dev.addEventListener("advertisementreceived", onAdv);
@@ -3414,15 +3863,17 @@ document.addEventListener("visibilitychange", () => { if(document.visibilityStat
 /* Click + and Click −: the device picked in Chrome's list gets that role (a Click v1 gets both) */
 async function connectClick(role){
   if(!navigator.bluetooth){ toast("Ovaj preglednik nema Web Bluetooth"); return; }
-  if(S.clicks.some(z => z.role === role && z.device.gatt.connected)){ toast(`${CLICK_LABEL[role]} je već spojen`); return; }
+  const on = S.clicks.find(z => (z.role === role || shiftsUp(z.role) && shiftsUp(role)) && z.device.gatt.connected);
+  if(on){ toast(`${CLICK_LABEL[on.role]} je već spojen`); return; }
   const z = new ZwiftClick(role);
   try{
     await z.connect();
-    const r = z.kind === "ride" ? role : "both", old = S.clicks.find(x => x.device.id === z.device.id);
+    // a pod set up to shift both ways (Settings) stays that way when it is connected again with Click +
+    const r = z.kind !== "ride" ? "both" : role === "plus" && clickRoleOf(z.device.id) === "keys" ? "keys" : role, old = S.clicks.find(x => x.device.id === z.device.id);
     if(old){ old.dead = old.closing = true; clearInterval(old.ka); S.clicks = S.clicks.filter(x => x !== old); }   // the same pod again: the new connection replaces it
     z.role = r; setClickRole(z.device.id, r); S.clicks.push(z);
-    const other = S.clicks.find(x => x !== z && x.kind === "ride" && x.role === r);
-    if(other && r !== "both"){ other.role = r === "plus" ? "minus" : "plus"; setClickRole(other.device.id, other.role); other.onStatus("on"); }   // the other pod had this role: they swap
+    const other = S.clicks.find(x => x !== z && x.kind === "ride" && (x.role === r || shiftsUp(x.role) && shiftsUp(r)));
+    if(other && r !== "both"){ other.role = shiftsUp(r) ? "minus" : "plus"; setClickRole(other.device.id, other.role); other.onStatus("on"); }   // the other pod had this role: they swap
     else if(old && old.role !== r && old.role !== "both") setChip(clickChipOf(old.role), "", CLICK_LABEL[old.role]);   // its old chip is free now
     z.onStatus("on");
   }catch(e){ if(!S.clicks.some(x => x.role === role)) z.onStatus("off"); if(e.name !== "NotFoundError") toast("Spajanje Clicka nije uspjelo: " + e.message); }
@@ -3475,7 +3926,8 @@ $("#btn-freeride").onclick = () => setWorkout(null);
 $("#zwo-file").onchange = async e => {
   const saved = store.get("workouts", []); let ok = 0;
   for(const f of e.target.files){ try{ saved.push(parseZwo(await f.text(), f.name)); ok++; }catch(err){ toast(`${f.name}: ${err.message}`); } }
-  store.set("workouts", saved); e.target.value = ""; if(ok) toast(`Uvezeno treninga: ${ok}`); renderWorkouts();
+  if(ok && !store.set("workouts", saved)){ toast("Nema mjesta za još treninga. Ukloni neki stari pa probaj ponovno."); ok = 0; }
+  e.target.value = ""; if(ok) toast(`Uvezeno treninga: ${ok}`); renderWorkouts();
 };
 $("#gpx-file").onchange = async e => {
   let saved = routes(), ok = 0;
@@ -3488,7 +3940,6 @@ window.addEventListener("beforeunload", e => { if(S.started){ e.preventDefault()
 
 /* init */
 (() => {
-  { const pl = plan(); if(pl && pl.extra !== false && !pl.extraFrom){ pl.extraFrom = ymd(new Date()); store.set("plan", pl); } }   // swims and runs were added to a running plan today
   const lw = store.get("lastWorkout", null); const w = findWorkout(lw); if(w){ S.workout = w; $("#wo-name").textContent = w.name; $("#wo-meta").textContent = w.test ? "" : `· ${fmtTime(totalDur(w))}`; }
   const lr = store.get("lastRoute", null); const rt = allRoutes().find(x => x.id === lr);
   if(rt && !S.workout){ S.route = rt; $("#wo-name").textContent = rt.name; $("#wo-meta").textContent = `· ${(rt.len / 1000).toFixed(1)} km · ↑${rt.gain} m`; }
